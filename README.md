@@ -16,3 +16,9 @@ Changes:
 ### 26/11/26 — 09:37
 Changes:
 - Updated `README.md` format 
+
+### 30/11/26 — 14:03
+Changes:
+- Created a superuser account
+- Add resource categories via admin panel
+- Delete unused assets

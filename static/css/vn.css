@@ -785,7 +785,7 @@ html, body {
 
 @media (max-width: 720px) {
   .brand-sub { display: none; }
-  .hud-btn span.btn-label { display: none; }
+  .hud-btn { padding: 6px 10px; font-size: 0.75rem; }
   .vn-dialogue-scroll { height: 22vh; font-size: 0.9rem; }
   .mascot-wrapper { width: 220px; height: 220px; }
 }

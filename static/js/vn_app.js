@@ -161,7 +161,7 @@
     citationsEl.innerHTML = '';
     if (!citations || !citations.length) return;
     citations.forEach((c) => {
-      const icon = c.resource_type === 'PDF' ? '📄' : c.resource_type === 'EXTERNAL' ? '🌐' : '📝';
+      const tag = c.resource_type === 'PDF' ? '[PDF]' : c.resource_type === 'EXTERNAL' ? '[Web]' : '[Note]';
       const href = c.source_url || c.file_url || '';
       if (href) {
         const a = document.createElement('a');
@@ -169,12 +169,12 @@
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = `${icon} ${c.title}`;
+        a.textContent = `${tag} ${c.title}`;
         citationsEl.appendChild(a);
       } else {
         const span = document.createElement('span');
         span.className = 'citation-chip';
-        span.textContent = `${icon} ${c.title}`;
+        span.textContent = `${tag} ${c.title}`;
         citationsEl.appendChild(span);
       }
     });
@@ -323,7 +323,7 @@
       }
       backlogBody.innerHTML = data.messages
         .map((m) => {
-          const who = m.sender === 'user' ? '🧑‍🎓 You' : '🐼 Pak Chill';
+          const who = m.sender === 'user' ? 'You' : 'Pak Chill';
           return (
             `<div class="backlog-item ${m.sender}">` +
               `<div class="backlog-meta"><strong>${who}</strong><span>${escapeHtml(m.created_at)}</span></div>` +
@@ -352,7 +352,7 @@
       }
       resourcesBody.innerHTML = data.resources
         .map((r) => {
-          const badge = r.resource_type === 'PDF' ? '📄 PDF' : r.resource_type === 'EXTERNAL' ? '🌐 Web' : '📝 Note';
+          const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
           const openLink = r.source_url || r.file_url;
           const linkBtn = openLink
             ? `<a class="mini-btn" href="${escapeHtml(openLink)}" target="_blank" rel="noopener">Open</a>`
@@ -360,7 +360,7 @@
           return (
             `<div class="resource-card">` +
               `<div>` +
-                `<div class="resource-title">${escapeHtml(r.category_icon)} ${escapeHtml(r.title)} <span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span></div>` +
+                `<div class="resource-title">${escapeHtml(r.title)} <span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span></div>` +
                 `<div class="resource-summary">${escapeHtml(r.summary || 'Indexed faculty study material.')}</div>` +
               `</div>` +
               `<div class="resource-actions">` +
@@ -410,14 +410,14 @@
     citationsEl.innerHTML = '';
     if (starterChips) starterChips.style.display = 'flex';
     typewriteResponse(
-      "Fresh board, fresh mind! 🐼✨ Mau bahas materi DDP1, Python, atau resource modul yang mana sekarang?"
+      "Fresh board, fresh mind! Mau bahas materi DDP1, Python, atau resource modul yang mana sekarang?"
     );
   });
 
   // ===== INITIAL GREETING =====
   setMascotState('idle');
   dialogueContent.innerHTML = renderMarkdown(
-    "Halo! Aku **Pak Chill** — panda mentor santai di kelas **TanyaPacil**. 🐼☕\n\n" +
+    "Halo! Aku **Pak Chill** — panda mentor santai di kelas **TanyaPacil**.\n\n" +
     "Lagi bingung sama materi **DDP1**, slide PDF kuliah, atau referensi Python dari **GFG / W3Schools**? " +
     "Santai aja, tanyakan di bawah ya — kita bedah pelan-pelan sampai paham!"
   );

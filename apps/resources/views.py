@@ -16,7 +16,6 @@ def resource_list_api(request):
             'id': r.id,
             'title': r.title,
             'category': r.category.name if r.category else 'General',
-            'category_icon': r.category.icon if r.category else '📘',
             'resource_type': r.resource_type,
             'summary': r.summary,
             'source_url': r.source_url,

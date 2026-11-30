@@ -9,16 +9,42 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         cat_python, _ = ResourceCategory.objects.get_or_create(
             name='DDP1 Python Basics',
-            defaults={'icon': '🐍', 'description': 'Core Python fundamentals for DDP1'},
+            defaults={'description': 'Core Python fundamentals for DDP1'},
         )
         cat_tools, _ = ResourceCategory.objects.get_or_create(
             name='Tools & GitLab Pacil',
-            defaults={'icon': '🛠️', 'description': 'Git, GitLab Fasilkom, and IDE workflows'},
+            defaults={'description': 'Git, GitLab Fasilkom, and IDE workflows'},
         )
         cat_external, _ = ResourceCategory.objects.get_or_create(
             name='External References (GFG & W3S)',
-            defaults={'icon': '🌐', 'description': 'Curated GeeksforGeeks & W3Schools guides'},
+            defaults={'description': 'Curated GeeksforGeeks & W3Schools guides'},
         )
+
+        # Standard DDP1 semester categories (Weeks, Labs, TPs)
+        cat_created = 0
+        for w in range(0, 15):
+            _, created = ResourceCategory.objects.get_or_create(
+                name=f'Week {w:02d}',
+                defaults={'description': f'DDP1 Week {w} lecture slides and materials'},
+            )
+            if created:
+                cat_created += 1
+
+        for lab in range(0, 11):
+            _, created = ResourceCategory.objects.get_or_create(
+                name=f'Lab {lab:02d}',
+                defaults={'description': f'DDP1 Lab {lab} problem sets and notes'},
+            )
+            if created:
+                cat_created += 1
+
+        for tp in range(1, 5):
+            _, created = ResourceCategory.objects.get_or_create(
+                name=f'TP {tp:02d}',
+                defaults={'description': f'Tugas Pemrograman (TP) {tp} references'},
+            )
+            if created:
+                cat_created += 1
 
         starter_resources = [
             {

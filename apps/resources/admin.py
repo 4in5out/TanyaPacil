@@ -5,7 +5,7 @@ from .models import Resource, ResourceCategory
 
 @admin.register(ResourceCategory)
 class ResourceCategoryAdmin(admin.ModelAdmin):
-    list_display = ('icon', 'name', 'slug')
+    list_display = ('name', 'slug')
     prepopulated_fields = {'slug': ('name',)}
     search_fields = ('name',)
 

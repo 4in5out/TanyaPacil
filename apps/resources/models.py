@@ -7,7 +7,6 @@ from .services.extractor import extract_text_from_pdf, extract_text_from_url
 class ResourceCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
-    icon = models.CharField(max_length=16, default='📘', help_text='Emoji icon shown in the VN Resources panel')
     description = models.TextField(blank=True)
 
     class Meta:
@@ -21,7 +20,7 @@ class ResourceCategory(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.icon} {self.name}"
+        return self.name
 
 
 class Resource(models.Model):

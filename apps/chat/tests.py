@@ -8,7 +8,7 @@ from apps.resources.models import Resource, ResourceCategory
 
 class TanyaPacilFlowTests(TestCase):
     def setUp(self):
-        self.cat = ResourceCategory.objects.create(name='DDP1 Python', icon='🐍')
+        self.cat = ResourceCategory.objects.create(name='DDP1 Python')
         self.resource = Resource.objects.create(
             title='DDP1 Recursion Guide',
             category=self.cat,
