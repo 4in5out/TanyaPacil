@@ -8,15 +8,34 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{% static 'css/vn.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/vn.css' %}?v={{ asset_version }}" />
 </head>
 <body>
+  <!-- SPLASH SCREEN: RETRO PIXEL CHECKERBOARD UI + CUSTOM LOGO -->
+  <div id="vnSplashScreen" class="vn-splash" role="button" tabindex="0" aria-label="Enter TanyaPacil Classroom">
+    <div class="splash-checker-bg" aria-hidden="true"></div>
+    <div class="splash-checker-vignette" aria-hidden="true"></div>
+
+    <div class="splash-checker-stage">
+      <div id="splashLogoWrap" class="splash-logo-wrap">
+        <img class="splash-custom-logo" src="{% static 'assets/splash/logo.png' %}?v={{ asset_version }}" alt="TanyaPacil Logo" />
+      </div>
+      <div class="splash-prompt">[ CLICK OR PRESS ENTER ]</div>
+    </div>
+
+    <div class="splash-credit">
+      <div>Final project of DDP1</div>
+      <div class="splash-credit-sub">by team C14</div>
+    </div>
+  </div>
+
+  <!-- Full-screen white flash transition layer -->
+  <div id="vnSplashFlash" class="vn-splash-flash" aria-hidden="true"></div>
+
   <main class="vn-viewport">
     <!-- LAYER 1: ANIMATED CLASSROOM BACKGROUND -->
     <div class="vn-bg-layer" aria-hidden="true">
-      {% if custom_assets_json %}
-      <script>window.TANYAPACIL_ASSETS = {{ custom_assets_json|safe }};</script>
-      {% endif %}
+      {{ custom_assets|json_script:"tanyapacil-assets" }}
 
       <div id="bgContainer" class="classroom-scene">
         <!-- Default Cozy Golden-Hour Animated Classroom SVG -->
@@ -86,6 +105,10 @@
         <span class="dust-mote" style="left: 74%; top: 55%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: 3s;"></span>
       </div>
 
+      <!-- Lighting & Depth Overlay (Shadows on darker side + Golden Sunlight & Reflections from Windows) -->
+      <div class="vn-lighting-shadow" aria-hidden="true"></div>
+      <div class="vn-lighting-sunlight" aria-hidden="true"></div>
+      <canvas id="bgVfxCanvas" class="vn-vfx-canvas"></canvas>
       <div class="vignette"></div>
     </div>
 
@@ -95,27 +118,6 @@
         <span class="brand-title">TanyaPacil</span>
         <span class="brand-sub">Pak Chill's Coding Classroom</span>
       </div>
-
-      <nav class="hud-controls" aria-label="Classroom Controls">
-        <button type="button" id="btnToggleBgm" class="hud-btn" title="Toggle Classroom BGM">
-          <span class="btn-label">BGM: Off</span>
-        </button>
-        <button type="button" id="btnToggleSfx" class="hud-btn active" title="Toggle Pak Chill Voice Blip">
-          <span class="btn-label">Voice: On</span>
-        </button>
-        <button type="button" id="btnOpenBacklog" class="hud-btn" title="Conversation History">
-          <span class="btn-label">Backlog</span>
-        </button>
-        <button type="button" id="btnOpenResources" class="hud-btn" title="Browse PDFs & External Sources">
-          <span class="btn-label">Resources</span>
-        </button>
-        <button type="button" id="btnResetChat" class="hud-btn" title="Start New Session">
-          <span class="btn-label">New</span>
-        </button>
-        <a href="/admin/" target="_blank" class="hud-btn" title="Upload PDFs & Manage Resources">
-          <span class="btn-label">Admin</span>
-        </a>
-      </nav>
     </header>
 
     <!-- LAYER 3: PAK CHILL MASCOT STAGE -->
@@ -210,13 +212,6 @@
           </g>
         </svg>
       </div>
-
-      <!-- Quick Starter Prompts (auto-hides once conversation starts) -->
-      <div id="starterChips" class="starter-chips">
-        {% for prompt in starter_prompts %}
-        <button type="button" class="starter-chip" data-prompt="{{ prompt }}">{{ prompt }}</button>
-        {% endfor %}
-      </div>
     </section>
 
     <!-- LAYER 4: CUSTOMIZED VISUAL NOVEL DIALOGUE BOX -->
@@ -224,13 +219,7 @@
       <div class="vn-box">
         <div class="vn-nameplate-row">
           <div class="vn-nameplate">Pak Chill</div>
-          <div id="vnStatePill" class="vn-state-pill" data-state="idle">
-            <span class="state-dot"></span>
-            <span id="vnStateLabel">Chilling</span>
-          </div>
         </div>
-
-        <div id="vnUserEcho" class="vn-user-echo"></div>
 
         <div id="vnDialogueScroll" class="vn-dialogue-scroll" title="Click to skip typing animation">
           <div id="vnDialogueContent"></div>
@@ -243,7 +232,7 @@
             id="vnChatInput"
             type="text"
             class="vn-input"
-            placeholder="Ask Pak Chill about DDP1, Python, PDF modules, or paste an error..."
+            placeholder="Ask Pak Chill..."
             required
           />
           <button type="button" id="vnSkipBtn" class="vn-skip-btn">Skip</button>
@@ -251,6 +240,33 @@
         </form>
       </div>
     </section>
+
+    <!-- BOTTOM-LEFT COLLAPSIBLE PIXEL MENU -->
+    <div id="vnMenuDock" class="vn-menu-dock">
+      <nav id="vnMenuGroup" class="vn-menu-group" aria-label="Classroom Controls" aria-hidden="true">
+        <button type="button" id="btnToggleBgm" class="hud-btn" title="Toggle Classroom BGM">
+          <span class="btn-label">BGM: Off</span>
+        </button>
+        <button type="button" id="btnToggleSfx" class="hud-btn active" title="Toggle Pak Chill Voice Blip">
+          <span class="btn-label">Voice: On</span>
+        </button>
+        <button type="button" id="btnOpenBacklog" class="hud-btn" title="Conversation History">
+          <span class="btn-label">Backlog</span>
+        </button>
+        <button type="button" id="btnOpenResources" class="hud-btn" title="Browse PDFs & External Sources">
+          <span class="btn-label">Resources</span>
+        </button>
+        <button type="button" id="btnResetChat" class="hud-btn" title="Start New Session">
+          <span class="btn-label">New</span>
+        </button>
+        <a href="/admin/" target="_blank" class="hud-btn" title="Upload PDFs & Manage Resources">
+          <span class="btn-label">Admin</span>
+        </a>
+      </nav>
+      <button type="button" id="btnToggleMenu" class="hud-btn vn-menu-toggle" aria-expanded="false" aria-controls="vnMenuGroup">
+        <span class="btn-label">Menu</span>
+      </button>
+    </div>
   </main>
 
   <!-- IN-WINDOW MODAL: CONVERSATION BACKLOG -->
@@ -278,7 +294,9 @@
   <!-- Auto-swap background/mascot if user drops custom art into static/assets/ -->
   <script>
     (function () {
-      const assets = window.TANYAPACIL_ASSETS || {};
+      const assetsEl = document.getElementById('tanyapacil-assets');
+      const assets = assetsEl ? JSON.parse(assetsEl.textContent) : {};
+      window.TANYAPACIL_ASSETS = assets;
       const bgContainer = document.getElementById('bgContainer');
       if (assets.bg_video && bgContainer) {
         bgContainer.innerHTML = `<video class="vn-bg-media" src="${assets.bg_video}" autoplay loop muted playsinline></video>`;
@@ -297,9 +315,28 @@
         img.alt = 'Pak Chill';
         wrapper.appendChild(img);
       }
+
+      if (assets.splash_logo) {
+        const logoWrap = document.getElementById('splashLogoWrap');
+        if (logoWrap) {
+          logoWrap.innerHTML = `<img class="splash-custom-logo" src="${assets.splash_logo}" alt="TanyaPacil Logo" />`;
+        }
+      }
+
+      if (assets.splash_door) {
+        const doorSvg = document.getElementById('splashDoorSvg');
+        if (doorSvg) {
+          const img = document.createElement('img');
+          img.className = 'splash-custom-door';
+          img.src = assets.splash_door;
+          img.alt = 'Classroom Door';
+          doorSvg.replaceWith(img);
+        }
+      }
     })();
   </script>
-  <script src="{% static 'js/audio.js' %}"></script>
-  <script src="{% static 'js/vn_app.js' %}"></script>
+  <script src="{% static 'js/bg_vfx.js' %}?v={{ asset_version }}"></script>
+  <script src="{% static 'js/audio.js' %}?v={{ asset_version }}"></script>
+  <script src="{% static 'js/vn_app.js' %}?v={{ asset_version }}"></script>
 </body>
 </html>

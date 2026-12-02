@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -44,20 +45,16 @@ def index(request):
         'mascot_answering': _find_custom_asset('mascot', 'answering', ('webp', 'gif', 'png')),
         'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav')),
         'voice_audio': _find_custom_asset('audio', 'voice_blip', ('wav', 'mp3', 'ogg')),
+        'splash_logo': _find_custom_asset('splash', 'logo', ('png', 'webp', 'gif', 'svg')),
+        'splash_door': _find_custom_asset('splash', 'door', ('png', 'webp', 'gif')),
     }
-    starter_prompts = [
-        "Bedanya list, tuple, sama dictionary di Python apa?",
-        "Jelasin konsep recursion dengan contoh simpel dong!",
-        "Kenapa kodingan Python aku kena IndexError?",
-        "Cara pakai Git & GitLab Pacil dari awal gimana?",
-    ]
     return render(
         request,
         'chat/index.html',
         {
             'session_key': str(session.session_key),
-            'custom_assets_json': json.dumps(custom_assets),
-            'starter_prompts': starter_prompts,
+            'custom_assets': custom_assets,
+            'asset_version': str(int(time.time())) if settings.DEBUG else '1',
         },
     )
 

@@ -101,6 +101,31 @@ class PakChillAudio {
     osc.stop(now + 0.056);
   }
 
+  /**
+   * Subtle door-click + warm welcome chime when entering the classroom splash screen.
+   */
+  playDoorEnterSfx() {
+    if (!this.sfxEnabled) return;
+    this._ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const notes = [329.63, 392.0, 523.25]; // Warm Cmaj welcome arpeggio
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.07);
+      gain.gain.linearRampToValueAtTime(0.09, now + i * 0.07 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.42);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 0.45);
+    });
+  }
+
   toggleSfx() {
     this.sfxEnabled = !this.sfxEnabled;
     if (this.sfxEnabled) {

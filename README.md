@@ -28,3 +28,10 @@ Changes:
 - Added background (human made btw)
 - Change ui to pixel art
     
+### 2/12/26 — 14:49
+Changes:
+- Updated ui configuration
+- Added logo
+- Added splash screen
+
+    

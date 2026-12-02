@@ -11,7 +11,6 @@
   const dialogueContent = document.getElementById('vnDialogueContent');
   const userEcho = document.getElementById('vnUserEcho');
   const citationsEl = document.getElementById('vnCitations');
-  const starterChips = document.getElementById('starterChips');
 
   const chatForm = document.getElementById('vnChatForm');
   const chatInput = document.getElementById('vnChatInput');
@@ -23,6 +22,12 @@
   const backlogBtn = document.getElementById('btnOpenBacklog');
   const resourcesBtn = document.getElementById('btnOpenResources');
   const resetBtn = document.getElementById('btnResetChat');
+  const menuDock = document.getElementById('vnMenuDock');
+  const menuGroup = document.getElementById('vnMenuGroup');
+  const menuToggleBtn = document.getElementById('btnToggleMenu');
+  const splashScreen = document.getElementById('vnSplashScreen');
+  const splashFlash = document.getElementById('vnSplashFlash');
+  const vnViewport = document.querySelector('.vn-viewport');
 
   const backlogModal = document.getElementById('backlogModal');
   const backlogBody = document.getElementById('backlogBody');
@@ -54,8 +59,8 @@
   function setMascotState(state) {
     const valid = ['idle', 'thinking', 'answering'].includes(state) ? state : 'idle';
     mascotWrapper.dataset.state = valid;
-    statePill.dataset.state = valid;
-    stateLabel.textContent = STATE_LABELS[valid];
+    if (statePill) statePill.dataset.state = valid;
+    if (stateLabel) stateLabel.textContent = STATE_LABELS[valid];
 
     if (mascotCustomImg) {
       const customMap = {
@@ -248,14 +253,15 @@
     isSending = true;
     sendBtn.disabled = true;
     chatInput.value = '';
-    if (starterChips) starterChips.style.display = 'none';
 
-    userEcho.textContent = `You asked: "${message}"`;
-    userEcho.classList.add('visible');
+    if (userEcho) {
+      userEcho.textContent = `You asked: "${message}"`;
+      userEcho.classList.add('visible');
+    }
     citationsEl.innerHTML = '';
 
     setMascotState('thinking');
-    dialogueContent.innerHTML = '<p><em>Hmm... bentar ya, Pak Chill cek catatan modul dulu...</em></p>';
+    dialogueContent.innerHTML = '<p><em>...</em></p>';
 
     try {
       const resp = await fetch('/api/chat/send/', {
@@ -291,11 +297,34 @@
     if (typingTimer) finishTypingImmediately();
   });
 
-  document.querySelectorAll('.starter-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      sendQuestion(chip.dataset.prompt || chip.textContent);
+  // ===== BOTTOM-LEFT VERTICAL MENU TOGGLE =====
+  function setMenuOpen(open) {
+    if (!menuGroup || !menuToggleBtn) return;
+    menuGroup.classList.toggle('open', open);
+    menuGroup.setAttribute('aria-hidden', String(!open));
+    menuToggleBtn.classList.toggle('open', open);
+    menuToggleBtn.setAttribute('aria-expanded', String(open));
+    menuToggleBtn.querySelector('.btn-label').textContent = open ? 'Close' : 'Menu';
+  }
+
+  if (menuToggleBtn) {
+    menuToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(!menuGroup.classList.contains('open'));
     });
-  });
+
+    document.addEventListener('click', (e) => {
+      if (menuGroup.classList.contains('open') && menuDock && !menuDock.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuGroup.classList.contains('open')) {
+        setMenuOpen(false);
+      }
+    });
+  }
 
   // ===== AUDIO HUD CONTROLS =====
   bgmBtn.addEventListener('click', () => {
@@ -383,8 +412,14 @@
     }
   }
 
-  backlogBtn.addEventListener('click', openBacklog);
-  resourcesBtn.addEventListener('click', openResources);
+  backlogBtn.addEventListener('click', () => {
+    setMenuOpen(false);
+    openBacklog();
+  });
+  resourcesBtn.addEventListener('click', () => {
+    setMenuOpen(false);
+    openResources();
+  });
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -401,24 +436,65 @@
 
   // ===== RESET SESSION =====
   resetBtn.addEventListener('click', async () => {
+    setMenuOpen(false);
     if (typingTimer) clearTimeout(typingTimer);
     await fetch('/api/chat/reset/', {
       method: 'POST',
       headers: { 'X-CSRFToken': getCookie('csrftoken') },
     });
-    userEcho.classList.remove('visible');
+    if (userEcho) userEcho.classList.remove('visible');
     citationsEl.innerHTML = '';
-    if (starterChips) starterChips.style.display = 'flex';
-    typewriteResponse(
-      "Fresh board, fresh mind! Mau bahas materi DDP1, Python, atau resource modul yang mana sekarang?"
-    );
+    typewriteResponse("Ada yang mau ditanyain lagi?");
   });
+
+  // ===== SPLASH SCREEN: CLASSROOM DOOR -> WHITE FLASH -> ZOOM INTO CLASSROOM =====
+  let splashEntered = false;
+  if (splashScreen && vnViewport) {
+    vnViewport.classList.add('pre-enter');
+  }
+
+  function enterClassroom() {
+    if (splashEntered || !splashScreen) return;
+    splashEntered = true;
+
+    audio.playDoorEnterSfx();
+    splashScreen.classList.add('opening');
+
+    // Trigger bright white flash right as the checker card pops out
+    setTimeout(() => {
+      if (splashFlash) splashFlash.classList.add('flash-in');
+    }, 140);
+
+    // Hide splash behind the white flash, start classroom zoom-in, and fade flash out
+    setTimeout(() => {
+      splashScreen.classList.add('hidden');
+      if (vnViewport) {
+        vnViewport.classList.add('entering');
+      }
+      if (splashFlash) {
+        splashFlash.classList.remove('flash-in');
+        splashFlash.classList.add('flash-out');
+      }
+      chatInput.focus();
+    }, 400);
+
+    setTimeout(() => {
+      if (splashFlash) splashFlash.classList.remove('flash-out');
+      if (vnViewport) vnViewport.classList.remove('pre-enter');
+    }, 1500);
+  }
+
+  if (splashScreen) {
+    splashScreen.addEventListener('click', enterClassroom);
+    document.addEventListener('keydown', (e) => {
+      if (!splashEntered && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        enterClassroom();
+      }
+    });
+  }
 
   // ===== INITIAL GREETING =====
   setMascotState('idle');
-  dialogueContent.innerHTML = renderMarkdown(
-    "Halo! Aku **Pak Chill** — panda mentor santai di kelas **TanyaPacil**.\n\n" +
-    "Lagi bingung sama materi **DDP1**, slide PDF kuliah, atau referensi Python dari **GFG / W3Schools**? " +
-    "Santai aja, tanyakan di bawah ya — kita bedah pelan-pelan sampai paham!"
-  );
+  dialogueContent.innerHTML = '';
 })();

@@ -33,6 +33,148 @@ html, body {
   -webkit-font-smoothing: none;
 }
 
+/* ===== SPLASH SCREEN: RETRO PIXEL CHECKERBOARD UI ===== */
+.vn-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #101624;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+.vn-splash.hidden {
+  display: none;
+}
+
+/* Crisp scrolling pixel checkerboard pattern */
+.splash-checker-bg {
+  position: absolute;
+  inset: -64px;
+  background-color: #121a2d;
+  background-image:
+    linear-gradient(45deg, #1b2742 25%, transparent 25%),
+    linear-gradient(-45deg, #1b2742 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b2742 75%),
+    linear-gradient(-45deg, transparent 75%, #1b2742 75%);
+  background-size: 64px 64px;
+  background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+  animation: checkerScroll 6s linear infinite;
+}
+
+@keyframes checkerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(64px, 64px, 0);
+  }
+}
+
+.splash-checker-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 22, 36, 0.12) 0%, rgba(8, 12, 22, 0.72) 100%);
+  pointer-events: none;
+}
+
+.splash-checker-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  transition: transform 0.35s cubic-bezier(0.22, 0.85, 0.35, 1), opacity 0.3s ease;
+}
+
+.vn-splash.opening .splash-checker-stage {
+  transform: scale(1.18);
+  opacity: 0;
+}
+
+.splash-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splash-custom-logo {
+  width: min(420px, 78vw);
+  height: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.55));
+  animation: logoFloat 3s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.splash-prompt {
+  font-family: var(--font-pixel-head);
+  font-size: clamp(0.6rem, 1.3vw, 0.82rem);
+  color: var(--vn-accent);
+  letter-spacing: 1.5px;
+  text-shadow: 3px 3px 0 #000;
+  animation: promptBlink 1.1s steps(2) infinite;
+}
+
+.splash-credit {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-pixel-head);
+  font-size: 0.56rem;
+  color: rgba(248, 250, 252, 0.78);
+  letter-spacing: 0.8px;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+.splash-credit-sub {
+  font-size: 0.5rem;
+  color: rgba(203, 213, 225, 0.72);
+}
+
+@keyframes promptBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Bright white flash transitioning from splash -> classroom */
+.vn-splash-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease-in;
+}
+
+.vn-splash-flash.flash-in {
+  opacity: 1;
+}
+
+.vn-splash-flash.flash-out {
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+}
+
 /* ===== SINGLE-WINDOW VN STAGE ===== */
 .vn-viewport {
   position: relative;
@@ -50,6 +192,84 @@ html, body {
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  transform: scale(1);
+  transform-origin: center 48%;
+  will-change: transform;
+}
+
+/* Smooth cinematic dolly-in / zoom into the classroom, then gentle living camera drift */
+.vn-viewport.entering .vn-bg-layer {
+  animation:
+    classroomZoomIn 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    classroomCameraDrift 14s ease-in-out 1.15s infinite;
+}
+
+@keyframes classroomZoomIn {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+}
+
+@keyframes classroomCameraDrift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1.06);
+  }
+  25% {
+    transform: translate3d(-10px, -4px, 0) scale(1.072);
+  }
+  50% {
+    transform: translate3d(-3px, 6px, 0) scale(1.064);
+  }
+  75% {
+    transform: translate3d(10px, -3px, 0) scale(1.074);
+  }
+}
+
+.vn-viewport.pre-enter .mascot-wrapper {
+  opacity: 0;
+  transform: translateY(24px) scale(0.9);
+}
+
+.vn-viewport.entering .mascot-wrapper {
+  animation: mascotEnter 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) 0.12s forwards;
+}
+
+@keyframes mascotEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vn-viewport.pre-enter .vn-dialogue-dock,
+.vn-viewport.pre-enter .vn-hud,
+.vn-viewport.pre-enter .vn-menu-dock {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.vn-viewport.entering .vn-dialogue-dock,
+.vn-viewport.entering .vn-hud,
+.vn-viewport.entering .vn-menu-dock {
+  animation: hudEnter 0.65s cubic-bezier(0.2, 0.9, 0.3, 1) 0.28s forwards;
+}
+
+@keyframes hudEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .vn-bg-media {
@@ -67,6 +287,113 @@ html, body {
   width: 100%;
   height: 100%;
   background: linear-gradient(180deg, #1b2845 0%, #2a3d66 42%, #3d3556 70%, #241b2f 100%);
+}
+
+/* Deep atmospheric shadow on the far / darker left side of the classroom */
+.vn-lighting-shadow {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  will-change: transform, opacity;
+  background:
+    /* Heavy shadow falling over far-left wall, whiteboard & foreground left chairs */
+    linear-gradient(
+      102deg,
+      rgba(16, 20, 42, 0.72) 0%,
+      rgba(22, 26, 52, 0.56) 28%,
+      rgba(30, 34, 62, 0.28) 54%,
+      rgba(40, 38, 60, 0.06) 74%,
+      transparent 88%
+    ),
+    /* Deeper shadow in bottom-left foreground desks */
+    radial-gradient(
+      ellipse 55% 48% at 10% 94%,
+      rgba(12, 16, 36, 0.68) 0%,
+      rgba(16, 20, 44, 0.35) 55%,
+      transparent 100%
+    ),
+    /* Subtle ceiling shadow away from windows (softened so ceiling lights shine) */
+    linear-gradient(
+      180deg,
+      rgba(18, 22, 46, 0.22) 0%,
+      transparent 28%
+    );
+  animation: shadowSway 9s ease-in-out infinite;
+}
+
+@keyframes shadowSway {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+    opacity: 0.94;
+  }
+  35% {
+    transform: translate3d(10px, 4px, 0) scale(1.015);
+    opacity: 1;
+  }
+  70% {
+    transform: translate3d(-8px, -3px, 0) scale(1.008);
+    opacity: 0.86;
+  }
+}
+
+/* Warm golden sunlight bloom & desk reflections from the right-side windows */
+.vn-lighting-sunlight {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  background:
+    /* Window 1 warm bloom */
+    radial-gradient(
+      ellipse 16% 24% at 82% 50%,
+      rgba(255, 226, 150, 0.52) 0%,
+      rgba(255, 198, 108, 0.22) 55%,
+      transparent 100%
+    ),
+    /* Window 2 warm bloom */
+    radial-gradient(
+      ellipse 15% 26% at 97% 51%,
+      rgba(255, 232, 162, 0.58) 0%,
+      rgba(255, 200, 110, 0.24) 58%,
+      transparent 100%
+    ),
+    /* Warm sunlight reflection landing on right-center desks & floor */
+    radial-gradient(
+      ellipse 34% 22% at 68% 76%,
+      rgba(255, 214, 128, 0.28) 0%,
+      rgba(255, 190, 96, 0.1) 60%,
+      transparent 100%
+    ),
+    /* Subtle cool glow on the Fasilkom projector screen */
+    radial-gradient(
+      ellipse 16% 18% at 34% 44%,
+      rgba(186, 230, 253, 0.16) 0%,
+      transparent 100%
+    );
+  animation: sunlightSway 6.5s ease-in-out infinite;
+}
+
+@keyframes sunlightSway {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-6px, 3px, 0) scale(1.03);
+    opacity: 1;
+  }
+}
+
+.vn-vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  image-rendering: pixelated;
 }
 
 .classroom-svg {
@@ -196,6 +523,70 @@ html, body {
   border-color: var(--vn-accent-2);
   color: var(--vn-accent-2);
   background: rgba(14, 38, 42, 0.65);
+}
+
+/* ===== BOTTOM-LEFT COLLAPSIBLE VERTICAL MENU ===== */
+.vn-menu-dock {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vn-menu-group {
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 148px;
+  padding: 8px;
+  background: rgba(12, 17, 30, 0.78);
+  border: 2px solid var(--vn-box-border);
+  outline: 2px solid rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(3px);
+  box-shadow: var(--vn-pixel-shadow);
+}
+
+.vn-menu-group.open {
+  display: flex;
+  animation: menuPopUp 0.12s steps(3) forwards;
+}
+
+@keyframes menuPopUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vn-menu-group .hud-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 9px 12px;
+}
+
+.vn-menu-toggle {
+  border-color: var(--vn-box-border);
+  color: var(--vn-accent);
+  background: rgba(12, 17, 30, 0.72);
+  padding: 10px 16px;
+  min-width: 96px;
+  justify-content: center;
+}
+
+.vn-menu-toggle.open {
+  background: var(--vn-accent);
+  color: #101624;
+  border-color: #101624;
+  text-shadow: none;
 }
 
 /* ===== LAYER 3: PAK CHILL MASCOT STAGE ===== */
@@ -353,39 +744,6 @@ html, body {
 @keyframes sparklePop {
   0%, 100% { opacity: 0.45; transform: scale(0.92); }
   50% { opacity: 1; transform: scale(1.08); }
-}
-
-/* Starter prompt chips — Pixel RPG choice tags */
-.starter-chips {
-  pointer-events: auto;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 920px;
-  padding: 0 20px 10px;
-}
-
-.starter-chip {
-  background: rgba(12, 17, 30, 0.58);
-  border: 2px solid rgba(94, 234, 212, 0.62);
-  color: #e6fffb;
-  font-family: var(--font-pixel-body);
-  font-size: 0.9rem;
-  padding: 5px 12px;
-  border-radius: 0;
-  cursor: pointer;
-  backdrop-filter: blur(2px);
-  box-shadow: var(--vn-pixel-shadow-sm);
-  text-shadow: 1px 1px 0 #000;
-  transition: transform 0.08s steps(2), background 0.1s ease;
-}
-
-.starter-chip:hover {
-  background: rgba(16, 48, 52, 0.78);
-  border-color: var(--vn-accent);
-  color: var(--vn-accent);
-  transform: translate(-1px, -2px);
 }
 
 /* ===== LAYER 4: PIXEL-ART VISUAL NOVEL DIALOGUE BOX ===== */
@@ -847,9 +1205,16 @@ html, body {
   background: rgba(246, 201, 103, 0.32);
 }
 
+@media (max-width: 1280px) {
+  .vn-dialogue-dock {
+    padding-left: 130px;
+  }
+}
+
 @media (max-width: 720px) {
   .brand-sub { display: none; }
   .hud-btn { padding: 6px 8px; font-size: 0.5rem; }
+  .vn-dialogue-dock { padding-left: 18px; padding-bottom: 48px; }
   .vn-dialogue-scroll { height: 22vh; font-size: 0.96rem; }
   .mascot-wrapper { width: 220px; height: 220px; }
 }
