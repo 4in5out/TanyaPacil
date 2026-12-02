@@ -22,3 +22,9 @@ Changes:
 - Created a superuser account
 - Add resource categories via admin panel
 - Delete unused assets
+    
+### 2/12/26 — 09:41
+Changes:
+- Added background (human made btw)
+- Change ui to pixel art
+    
