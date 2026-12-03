@@ -77,12 +77,12 @@ def ask_pak_chill(
     )
 
     try:
-        if api_key.startswith('AQ.'):
-            client = genai.Client(vertexai=True, api_key=api_key)
-        else:
-            client = genai.Client(api_key=api_key)
+        client = genai.Client(api_key=api_key)
+        model_name = settings.GEMINI_MODEL or 'gemini-3.5-flash-lite'
+        if model_name == 'gemini-2.5-flash':
+            model_name = 'gemini-3.5-flash-lite'
         response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
+            model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=PAK_CHILL_SYSTEM_PROMPT,
@@ -94,8 +94,15 @@ def ask_pak_chill(
         )
     except Exception as exc:
         logger.exception("Gemini API error: %s", exc)
+        err_msg = str(exc)
+        if '429' in err_msg or 'RESOURCE_EXHAUSTED' in err_msg:
+            return (
+                "Santai dulu sebentar ya — kita kena limit kecepatan (rate limit) dari Gemini free tier. "
+                "Tunggu sekitar 10-30 detik lalu coba tanya lagi!"
+            )
+        debug_note = f"\n`Details: {exc.__class__.__name__}: {err_msg[:180]}`" if settings.DEBUG else ""
         return (
-            "Whoa, hit a tiny snag reaching Gemini right now. 🐼\n\n"
-            "Double-check your `GEMINI_API_KEY` or internet connection and try asking me again in a moment!\n"
-            f"`Details: {exc.__class__.__name__}`"
+            "Whoa, hit a tiny snag reaching Gemini right now.\n\n"
+            "Double-check your `GEMINI_API_KEY` or internet connection and try asking me again in a moment!"
+            f"{debug_note}"
         )

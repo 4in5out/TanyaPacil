@@ -34,4 +34,15 @@ Changes:
 - Added logo
 - Added splash screen
 
-    
+### 3/12/26 — 12:51
+Changes:
+- Added resources
+- Added sfx
+
+### 3/12/26 — 19:26
+Changes:
+- Security Update 
+    - Environment  handling (key & API safety)
+    - HTTPS, reverse proxy, & trusted origins
+    - Rate limiting
+    - Admin optimization

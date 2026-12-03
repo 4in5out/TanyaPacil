@@ -12,7 +12,9 @@ class PakChillAudio {
     this.customVoiceUrl = customAssets.voice_audio || '';
 
     this.bgmAudioEl = null;
+    this.voiceRawBytes = null;
     this.voiceBuffer = null;
+    this.voiceDecoding = false;
     this.synthTimer = null;
     this.chordIndex = 0;
     this.lastBlipTime = 0;
@@ -22,6 +24,32 @@ class PakChillAudio {
       this.bgmAudioEl.loop = true;
       this.bgmAudioEl.volume = 0.26;
     }
+
+    // Pre-fetch custom talking SFX bytes right away so it's ready on first click
+    if (this.customVoiceUrl) {
+      fetch(this.customVoiceUrl)
+        .then((r) => r.arrayBuffer())
+        .then((buf) => {
+          this.voiceRawBytes = buf;
+          this._decodeVoiceBuffer();
+        })
+        .catch(() => {});
+    }
+  }
+
+  _decodeVoiceBuffer() {
+    if (!this.ctx || !this.voiceRawBytes || this.voiceBuffer || this.voiceDecoding) return;
+    this.voiceDecoding = true;
+    // Clone buffer in case decodeAudioData detaches it
+    this.ctx
+      .decodeAudioData(this.voiceRawBytes.slice(0))
+      .then((decoded) => {
+        this.voiceBuffer = decoded;
+      })
+      .catch(() => {})
+      .finally(() => {
+        this.voiceDecoding = false;
+      });
   }
 
   _ensureContext() {
@@ -34,25 +62,20 @@ class PakChillAudio {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    if (this.customVoiceUrl && this.ctx && !this.voiceBuffer) {
-      fetch(this.customVoiceUrl)
-        .then((r) => r.arrayBuffer())
-        .then((buf) => this.ctx.decodeAudioData(buf))
-        .then((decoded) => { this.voiceBuffer = decoded; })
-        .catch(() => {});
-    }
+    this._decodeVoiceBuffer();
   }
 
   /**
-   * Undertale-style character dialogue blip for Pak Chill.
-   * Warm, chill low-mid panda tone with subtle pitch variation.
+   * Undertale/Deltarune-style character dialogue blip for Pak Chill.
+   * Uses custom static/assets/audio/voice_blip.* when provided, with Web Audio fallback.
    */
   playVoiceBlip(char = 'a') {
     if (!this.sfxEnabled) return;
     if (!char || /[\s.,!?;:\-–—()[\]{}'"`\n]/.test(char)) return;
 
     const nowMs = performance.now();
-    if (nowMs - this.lastBlipTime < 46) return;
+    const minInterval = this.voiceBuffer ? 115 : 65;
+    if (nowMs - this.lastBlipTime < minInterval) return;
     this.lastBlipTime = nowMs;
 
     this._ensureContext();
@@ -60,16 +83,17 @@ class PakChillAudio {
 
     const now = this.ctx.currentTime;
 
-    // If a custom voice_blip file was provided, play it with tiny pitch variation
+    // Play custom voice_blip file with subtle natural pitch variation
     if (this.voiceBuffer) {
       const src = this.ctx.createBufferSource();
       const gain = this.ctx.createGain();
       src.buffer = this.voiceBuffer;
-      src.playbackRate.value = 0.94 + Math.random() * 0.12;
-      gain.gain.value = 0.22;
+      src.playbackRate.value = 0.88 + Math.random() * 0.08;
+      gain.gain.value = 0.85;
       src.connect(gain);
       gain.connect(this.ctx.destination);
-      src.start(now);
+      const sliceDuration = Math.min(this.voiceBuffer.duration, 0.26);
+      src.start(now, 0, sliceDuration);
       return;
     }
 

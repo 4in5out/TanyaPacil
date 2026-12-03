@@ -21,11 +21,28 @@ class Command(BaseCommand):
         )
 
         # Standard DDP1 semester categories (Weeks, Labs, TPs)
+        week_names = [
+            ('Week 00 — Class Introduction', 'Course overview, syllabus, and introduction to DDP1.'),
+            ('Week 01 — Intro to Programming & Computer Systems', 'Fundamentals of programming and how computer systems work.'),
+            ('Week 02 — Variables, Data Types & Number Systems', 'Python variables, data types, number systems, and IEEE-754 floating point.'),
+            ('Week 03 — Conditionals & Repetition', 'Control flow with if/elif/else selection and loops (while/for).'),
+            ('Week 04 — Strings', 'String indexing, slicing, formatting, and string methods (Parts 1 & 2).'),
+            ('Week 05 — Text Files & Exception Handling', 'Reading/writing text files and handling runtime exceptions with try/except.'),
+            ('Week 06 — Functions', 'Defining functions, parameters, return values, scope, and modular programming.'),
+            ('Week 07 — Lists, Tuples & Mutability', 'Lists, tuples, aliasing, cloning, and mutable vs immutable objects.'),
+            ('Week 08 — Sets, Dictionaries & Randomness', 'Sets, dictionaries, hashing, and Python randomness utilities.'),
+            ('Week 09 — Recursion', 'Recursive problem solving, base cases, and call stack tracing.'),
+            ('Week 10 — Object-Oriented Programming & Classes', 'Introduction to classes, objects, attributes, methods, and OOP fundamentals.'),
+            ('Week 11 — Advanced OOP & More on Classes', 'Encapsulation, dunder/special methods, operator overloading, and advanced OOP.'),
+            ('Week 12 — Graphical User Interface (Tkinter)', 'Building desktop GUIs in Python with Tkinter widgets and events.'),
+            ('Week 13 — Inheritance', 'Class inheritance, polymorphism, overriding, and super().'),
+            ('Week 14 — Binary Files & Unit Testing', 'Working with binary files/serialization and writing Python unit tests.'),
+        ]
         cat_created = 0
-        for w in range(0, 15):
+        for name, desc in week_names:
             _, created = ResourceCategory.objects.get_or_create(
-                name=f'Week {w:02d}',
-                defaults={'description': f'DDP1 Week {w} lecture slides and materials'},
+                name=name,
+                defaults={'description': desc},
             )
             if created:
                 cat_created += 1

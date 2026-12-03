@@ -1,7 +1,16 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.text import slugify
 
 from .services.extractor import extract_text_from_pdf, extract_text_from_url
+
+MAX_PDF_SIZE_MB = 25
+
+
+def validate_pdf_size(file_obj):
+    if file_obj and file_obj.size > MAX_PDF_SIZE_MB * 1024 * 1024:
+        raise ValidationError(f'PDF file size must be {MAX_PDF_SIZE_MB} MB or smaller.')
 
 
 class ResourceCategory(models.Model):
@@ -51,7 +60,8 @@ class Resource(models.Model):
         upload_to='resources/pdfs/',
         blank=True,
         null=True,
-        help_text='Upload a PDF file (text will be extracted automatically on save).',
+        validators=[FileExtensionValidator(allowed_extensions=['pdf']), validate_pdf_size],
+        help_text='Upload a PDF file (max 25 MB; text will be extracted automatically on save).',
     )
     source_url = models.URLField(
         blank=True,

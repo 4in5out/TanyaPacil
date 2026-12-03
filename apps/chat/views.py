@@ -43,8 +43,8 @@ def index(request):
         'mascot_idle': _find_custom_asset('mascot', 'idle', ('webp', 'gif', 'png')),
         'mascot_thinking': _find_custom_asset('mascot', 'thinking', ('webp', 'gif', 'png')),
         'mascot_answering': _find_custom_asset('mascot', 'answering', ('webp', 'gif', 'png')),
-        'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav')),
-        'voice_audio': _find_custom_asset('audio', 'voice_blip', ('wav', 'mp3', 'ogg')),
+        'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav', 'webm')),
+        'voice_audio': _find_custom_asset('audio', 'voice_blip', ('webm', 'wav', 'mp3', 'ogg')),
         'splash_logo': _find_custom_asset('splash', 'logo', ('png', 'webp', 'gif', 'svg')),
         'splash_door': _find_custom_asset('splash', 'door', ('png', 'webp', 'gif')),
     }
@@ -59,8 +59,33 @@ def index(request):
     )
 
 
+MAX_MESSAGE_LENGTH = 2000
+RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_REQUESTS = 15
+
+
+def _is_rate_limited(request) -> bool:
+    now = time.time()
+    timestamps = [
+        ts for ts in request.session.get('pak_chill_req_times', [])
+        if now - ts < RATE_LIMIT_WINDOW_SECONDS
+    ]
+    if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+        request.session['pak_chill_req_times'] = timestamps
+        return True
+    timestamps.append(now)
+    request.session['pak_chill_req_times'] = timestamps
+    return False
+
+
 @require_POST
 def send_message_api(request):
+    if _is_rate_limited(request):
+        return JsonResponse(
+            {'error': 'Santai dulu sebentar ya — kamu kirim terlalu banyak pertanyaan dalam 1 menit. Tunggu sebentar lalu coba lagi!'},
+            status=429,
+        )
+
     try:
         payload = json.loads(request.body.decode('utf-8'))
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -69,6 +94,11 @@ def send_message_api(request):
     user_text = (payload.get('message') or '').strip()
     if not user_text:
         return JsonResponse({'error': 'Message cannot be empty.'}, status=400)
+    if len(user_text) > MAX_MESSAGE_LENGTH:
+        return JsonResponse(
+            {'error': f'Message is too long (max {MAX_MESSAGE_LENGTH} characters).'},
+            status=400,
+        )
 
     session = _get_or_create_session(request)
 
