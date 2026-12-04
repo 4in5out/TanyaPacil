@@ -1,48 +1,84 @@
 # TanyaPacil
-Final Project of DDP1.  
-Made by team 14 class C with the help of big G.
+
+Final Project of DDP1 — Fasilkom UI.  
+Made by **Team C14** (Team 14, Class C) with the help of big G.
+
+**TanyaPacil** is a single-window, pixel-art Visual Novel chatbot web app powered by Django and Google Gemini. Students can ask **Pak Chill** (our chill panda mentor) about DDP1 lecture slides, Python concepts, and curated coding resources like GeeksforGeeks and W3Schools.
+
+## Features
+- **Pixel-Art Visual Novel UI**: Single-window classroom scene with custom pixel art, animated lighting VFX, and a checkerboard splash screen.
+- **Pak Chill Mascot**: 3 animation states (`idle`, `thinking`, `answering`) with Deltarune-style talking SFX and toggleable classroom BGM.
+- **Faculty Resource RAG**: Upload DDP1 PDFs or external links via Django Admin (`/admin/`); text is extracted automatically so Pak Chill can explain and cite them.
+- **In-Window Menu**: Collapsible bottom-left menu for BGM, Voice SFX, Backlog, Resources, New Chat, and Admin.
+
+## Tech Stack
+- **Backend**: Python, Django, SQLite
+- **AI & PDF Parsing**: Google Gemini API (`google-genai`), `pypdf`, `BeautifulSoup4`
+- **Frontend**: HTML, CSS, JavaScript, Canvas VFX, Web Audio API
+
+## Setup & Run Locally
+
+1. **Install dependencies**:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\pip.exe install -r requirements.txt
+   ```
+2. **Create `.env`** from `.env.example` and add your free `GEMINI_API_KEY`:
+   ```powershell
+   copy .env.example .env
+   ```
+3. **Initialize database & admin account**:
+   ```powershell
+   .\.venv\Scripts\python.exe manage.py migrate
+   .\.venv\Scripts\python.exe manage.py seed_resources
+   .\.venv\Scripts\python.exe manage.py createsuperuser
+   ```
+4. **Start the server**:
+   ```powershell
+   .\.venv\Scripts\python.exe manage.py runserver
+   ```
+   Open `http://127.0.0.1:8000/` for the classroom and `http://127.0.0.1:8000/admin/` to upload resources.
+
+## Development Log
+
+<details>
+<summary>Click to view changelog</summary>
 
 ### 25/11/26 — 12:04 (Brainstorming)
-Changes:
 - The name changed from Pacil to Pak Chill
 - Built, migrated, and seeded (with big G)
 - Test
 
 ### 25/11/26 — 15:31
-Changes:
 - Made new `.env` file with Gemini API key
 - Added `.gitattributes` for build flexibility across platforms
 
 ### 26/11/26 — 09:37
-Changes:
-- Updated `README.md` format 
+- Updated `README.md` format
 
 ### 30/11/26 — 14:03
-Changes:
 - Created a superuser account
-- Add resource categories via admin panel
-- Delete unused assets
-    
+- Added resource categories via admin panel
+- Deleted unused assets
+
 ### 2/12/26 — 09:41
-Changes:
 - Added background (human made btw)
-- Change ui to pixel art
-    
+- Changed UI to pixel art
+
 ### 2/12/26 — 14:49
-Changes:
-- Updated ui configuration
+- Updated UI configuration
 - Added logo
 - Added splash screen
 
 ### 3/12/26 — 12:51
-Changes:
 - Added resources
-- Added sfx
+- Added SFX
 
 ### 3/12/26 — 19:26
-Changes:
-- Security Update 
-    - Environment  handling (key & API safety)
-    - HTTPS, reverse proxy, & trusted origins
-    - Rate limiting
-    - Admin optimization
+- Security update:
+  - Environment handling (key & API safety)
+  - HTTPS, reverse proxy, & trusted origins
+  - Rate limiting
+  - Admin optimization
+
+</details>
