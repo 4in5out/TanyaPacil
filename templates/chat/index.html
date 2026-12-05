@@ -37,73 +37,7 @@
     <div class="vn-bg-layer" aria-hidden="true">
       {{ custom_assets|json_script:"tanyapacil-assets" }}
 
-      <div id="bgContainer" class="classroom-scene">
-        <!-- Default Cozy Golden-Hour Animated Classroom SVG -->
-        <svg class="classroom-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#2c3e73" />
-              <stop offset="55%" stop-color="#c4716c" />
-              <stop offset="100%" stop-color="#f6c967" />
-            </linearGradient>
-            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#242c44" />
-              <stop offset="100%" stop-color="#191f33" />
-            </linearGradient>
-            <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.55" />
-              <stop offset="100%" stop-color="#ffe7a3" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-
-          <!-- Classroom Back Wall -->
-          <rect width="1440" height="900" fill="url(#wallGrad)" />
-
-          <!-- Tall Left Windows showing golden-hour sky -->
-          <rect x="65" y="110" width="320" height="420" rx="8" fill="url(#skyGrad)" />
-          <g class="cloud-drift" opacity="0.45">
-            <ellipse cx="140" cy="210" rx="58" ry="18" fill="#ffe6c7" />
-            <ellipse cx="260" cy="270" rx="70" ry="20" fill="#ffd9b3" />
-          </g>
-          <!-- Window mullions -->
-          <rect x="65" y="110" width="320" height="420" rx="8" fill="none" stroke="#3e496b" stroke-width="14" />
-          <line x1="225" y1="110" x2="225" y2="530" stroke="#3e496b" stroke-width="10" />
-          <line x1="65" y1="315" x2="385" y2="315" stroke="#3e496b" stroke-width="10" />
-
-          <!-- Classic Green Chalkboard -->
-          <rect x="465" y="125" width="880" height="390" rx="10" fill="#1b3b36" stroke="#7c5638" stroke-width="16" />
-          <rect x="485" y="145" width="840" height="350" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2" />
-
-          <!-- Subtle Chalk Python Doodles on Board -->
-          <g fill="rgba(235, 255, 245, 0.24)" font-family="Consolas, monospace" font-size="22">
-            <text x="520" y="205">def belajar_santai(topik):</text>
-            <text x="555" y="240">return f"Paham {topik} bareng Pak Chill!"</text>
-            <text x="520" y="305"># DDP1 — Fasilkom UI</text>
-            <text x="520" y="340">list, tuple, dict, recursion, OOP</text>
-            <text x="1060" y="205">O(n log n)</text>
-            <text x="1040" y="455">&gt;&gt;&gt; print("TanyaPacil")</text>
-          </g>
-
-          <!-- Chalk tray -->
-          <rect x="455" y="518" width="900" height="16" rx="4" fill="#63422a" />
-          <rect x="520" y="510" width="38" height="8" rx="3" fill="#e5e7eb" />
-          <rect x="570" y="510" width="26" height="8" rx="3" fill="#fde68a" />
-
-          <!-- Wooden Wainscoting & Floor -->
-          <rect x="0" y="615" width="1440" height="285" fill="#2a212e" />
-          <line x1="0" y1="615" x2="1440" y2="615" stroke="#49384a" stroke-width="6" />
-
-          <!-- Animated Sunbeams -->
-          <polygon class="sunbeam" points="75,115 385,115 860,900 180,900" fill="url(#sunGrad)" />
-        </svg>
-
-        <!-- Floating Sunlight Dust Motes -->
-        <span class="dust-mote" style="left: 18%; top: 58%; width: 6px; height: 6px; animation-duration: 9s;"></span>
-        <span class="dust-mote" style="left: 28%; top: 44%; width: 4px; height: 4px; animation-duration: 12s; animation-delay: 2s;"></span>
-        <span class="dust-mote" style="left: 42%; top: 62%; width: 5px; height: 5px; animation-duration: 10s; animation-delay: 4s;"></span>
-        <span class="dust-mote" style="left: 60%; top: 48%; width: 4px; height: 4px; animation-duration: 13s; animation-delay: 1s;"></span>
-        <span class="dust-mote" style="left: 74%; top: 55%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: 3s;"></span>
-      </div>
+      <div id="bgContainer" class="classroom-scene"></div>
 
       <!-- Lighting & Depth Overlay (Shadows on darker side + Golden Sunlight & Reflections from Windows) -->
       <div class="vn-lighting-shadow" aria-hidden="true"></div>
@@ -314,24 +248,6 @@
         img.src = assets.mascot_idle;
         img.alt = 'Pak Chill';
         wrapper.appendChild(img);
-      }
-
-      if (assets.splash_logo) {
-        const logoWrap = document.getElementById('splashLogoWrap');
-        if (logoWrap) {
-          logoWrap.innerHTML = `<img class="splash-custom-logo" src="${assets.splash_logo}" alt="TanyaPacil Logo" />`;
-        }
-      }
-
-      if (assets.splash_door) {
-        const doorSvg = document.getElementById('splashDoorSvg');
-        if (doorSvg) {
-          const img = document.createElement('img');
-          img.className = 'splash-custom-door';
-          img.src = assets.splash_door;
-          img.alt = 'Classroom Door';
-          doorSvg.replaceWith(img);
-        }
       }
     })();
   </script>

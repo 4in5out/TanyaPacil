@@ -5,11 +5,8 @@
   // DOM elements
   const mascotWrapper = document.getElementById('mascotWrapper');
   const mascotCustomImg = document.getElementById('mascotCustomImg');
-  const statePill = document.getElementById('vnStatePill');
-  const stateLabel = document.getElementById('vnStateLabel');
   const dialogueScroll = document.getElementById('vnDialogueScroll');
   const dialogueContent = document.getElementById('vnDialogueContent');
-  const userEcho = document.getElementById('vnUserEcho');
   const citationsEl = document.getElementById('vnCitations');
 
   const chatForm = document.getElementById('vnChatForm');
@@ -50,17 +47,9 @@
   }
 
   // ===== MASCOT 3-STATE CONTROLLER =====
-  const STATE_LABELS = {
-    idle: 'Chilling',
-    thinking: 'Thinking...',
-    answering: 'Explaining',
-  };
-
   function setMascotState(state) {
     const valid = ['idle', 'thinking', 'answering'].includes(state) ? state : 'idle';
     mascotWrapper.dataset.state = valid;
-    if (statePill) statePill.dataset.state = valid;
-    if (stateLabel) stateLabel.textContent = STATE_LABELS[valid];
 
     if (mascotCustomImg) {
       const customMap = {
@@ -254,10 +243,6 @@
     sendBtn.disabled = true;
     chatInput.value = '';
 
-    if (userEcho) {
-      userEcho.textContent = `You asked: "${message}"`;
-      userEcho.classList.add('visible');
-    }
     citationsEl.innerHTML = '';
 
     setMascotState('thinking');
@@ -442,7 +427,6 @@
       method: 'POST',
       headers: { 'X-CSRFToken': getCookie('csrftoken') },
     });
-    if (userEcho) userEcho.classList.remove('visible');
     citationsEl.innerHTML = '';
     typewriteResponse("Ada yang mau ditanyain lagi?");
   });

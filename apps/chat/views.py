@@ -45,8 +45,6 @@ def index(request):
         'mascot_answering': _find_custom_asset('mascot', 'answering', ('webp', 'gif', 'png')),
         'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav', 'webm')),
         'voice_audio': _find_custom_asset('audio', 'voice_blip', ('webm', 'wav', 'mp3', 'ogg')),
-        'splash_logo': _find_custom_asset('splash', 'logo', ('png', 'webp', 'gif', 'svg')),
-        'splash_door': _find_custom_asset('splash', 'door', ('png', 'webp', 'gif')),
     }
     return render(
         request,

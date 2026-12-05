@@ -81,4 +81,10 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
   - Rate limiting
   - Admin optimization
 
+### 5/12/26 — 7:33
+- Deleted unused assets code :
+   - old logo and door html code @ `template`
+   - unused css & SVG for old classroom ui
+   - assets keys for splash door and splash logo 
+
 </details>
