@@ -87,4 +87,8 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
    - unused css & SVG for old classroom ui
    - assets keys for splash door and splash logo 
 
+### 7/12/26 — 4:21
+- Fixed problem `Gemini Client : ClientError: 400 INVALID_ARGUMENT (..)`
+- Updated git ignore to not ignore `media` and `db.sqlite3`
+
 </details>

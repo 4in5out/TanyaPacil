@@ -44,9 +44,10 @@ def ask_pak_chill(
     retrieved_chunks: list[RetrievedChunk],
     recent_messages: list[ChatMessage],
 ) -> str:
-    api_key = (settings.GEMINI_API_KEY or '').strip()
+    api_key = (settings.GEMINI_API_KEY or '').strip().strip('"').strip("'")
+    placeholder_keys = {'', 'your_gemini_api_key_here', 'put_the_gemini_key_here'}
 
-    if not api_key or api_key == 'your_gemini_api_key_here':
+    if api_key in placeholder_keys or len(api_key) < 20:
         resource_hint = ""
         if retrieved_chunks:
             titles = "\n".join(f"- **{c.resource.title}**" for c in retrieved_chunks)
@@ -55,10 +56,10 @@ def ask_pak_chill(
                 f"{titles}"
             )
         return (
-            "Yo! **Pak Chill** here — just chilling in the classroom. 🐼\n\n"
-            "My Gemini brain isn't plugged in yet! Add your free `GEMINI_API_KEY` inside the `.env` file "
-            "(you can copy `.env.example` to `.env`), restart the Django server, and I'll be ready to explain "
-            f"all your coding resources step by step.{resource_hint}"
+            "Yo! **Pak Chill** here — just chilling in the classroom.\n\n"
+            "My Gemini API key isn't configured yet! Open your `.env` file, replace `GEMINI_API_KEY` with a valid "
+            "free key from Google AI Studio (no quotes or spaces), restart `runserver`, and I'll be ready to help."
+            f"{resource_hint}"
         )
 
     context_block = _format_context(retrieved_chunks)
@@ -99,6 +100,12 @@ def ask_pak_chill(
             return (
                 "Santai dulu sebentar ya — kita kena limit kecepatan (rate limit) dari Gemini free tier. "
                 "Tunggu sekitar 10-30 detik lalu coba tanya lagi!"
+            )
+        if 'API_KEY_INVALID' in err_msg or '400' in err_msg or 'INVALID_ARGUMENT' in err_msg:
+            return (
+                "Sepertinya `GEMINI_API_KEY` di file `.env` kamu belum valid (400 INVALID_ARGUMENT).\n\n"
+                "Pastikan kamu sudah ganti placeholder `put_the_gemini_key_here` dengan API key asli dari "
+                "Google AI Studio tanpa tanda kutip atau spasi, lalu restart server!"
             )
         debug_note = f"\n`Details: {exc.__class__.__name__}: {err_msg[:180]}`" if settings.DEBUG else ""
         return (
