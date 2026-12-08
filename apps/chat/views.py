@@ -9,6 +9,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import ChatMessage, ChatSession
+from .plugins import run_input_plugins
+from .plugins.code_reader import MAX_CODE_LENGTH
 from .services.gemini_client import ask_pak_chill
 from .services.retriever import retrieve_relevant_resources
 
@@ -98,11 +100,35 @@ def send_message_api(request):
         return JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
 
     user_text = (payload.get('message') or '').strip()
-    if not user_text:
-        return JsonResponse({'error': 'Message cannot be empty.'}, status=400)
-    if len(user_text) > MAX_MESSAGE_LENGTH:
+    raw_snippet = payload.get('code_snippet')
+    if raw_snippet is not None and not isinstance(raw_snippet, dict):
+        return JsonResponse({'error': 'Invalid code_snippet format.'}, status=400)
+
+    has_code_snippet = bool(raw_snippet and str(raw_snippet.get('content') or '').strip())
+    if not user_text and not has_code_snippet:
+        return JsonResponse({'error': 'Message or code cannot be empty.'}, status=400)
+
+    max_raw_message = MAX_MESSAGE_LENGTH + MAX_CODE_LENGTH
+    if len(user_text) > max_raw_message:
+        return JsonResponse(
+            {'error': f'Message is too long (max {max_raw_message} characters including code).'},
+            status=400,
+        )
+
+    try:
+        plugin_ctx = run_input_plugins(user_text, code_snippet=raw_snippet)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+
+    code_meta = plugin_ctx.metadata.get('code_reader')
+    if not code_meta and len(user_text) > MAX_MESSAGE_LENGTH:
         return JsonResponse(
             {'error': f'Message is too long (max {MAX_MESSAGE_LENGTH} characters).'},
+            status=400,
+        )
+    if code_meta and len(plugin_ctx.question_text) > MAX_MESSAGE_LENGTH:
+        return JsonResponse(
+            {'error': f'Question text is too long (max {MAX_MESSAGE_LENGTH} characters).'},
             status=400,
         )
 
@@ -115,15 +141,24 @@ def send_message_api(request):
     ChatMessage.objects.create(
         session=session,
         sender=ChatMessage.SENDER_USER,
-        content=user_text,
+        content=plugin_ctx.display_markdown,
     )
 
     if session.title == 'Classroom Study Session':
-        session.title = user_text[:60]
+        if code_meta and code_meta.get('filename') and not user_text:
+            session.title = f"Code: {code_meta['filename']}"[:60]
+        else:
+            session.title = plugin_ctx.question_text[:60]
         session.save(update_fields=['title', 'updated_at'])
 
-    retrieved = retrieve_relevant_resources(user_text, top_k=4)
-    reply_text = ask_pak_chill(user_text, retrieved, recent_messages)
+    retrieved = retrieve_relevant_resources(plugin_ctx.rag_query, top_k=4)
+    extra_context = '\n\n'.join(plugin_ctx.prompt_sections)
+    reply_text = ask_pak_chill(
+        plugin_ctx.question_text,
+        retrieved,
+        recent_messages,
+        extra_context=extra_context,
+    )
 
     bot_msg = ChatMessage.objects.create(
         session=session,
@@ -157,6 +192,7 @@ def send_message_api(request):
         'citations': citations,
         'session_key': str(session.session_key),
         'message_id': bot_msg.id,
+        'code_analysis': code_meta,
     })
 
 

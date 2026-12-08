@@ -97,4 +97,11 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
   - Added splash screen BGM toggle button 
   - Synced splash/classroom BGM controls and enter transition in `static/js/vn_app.js`
 
+### 8/12/26 — 20:32
+- Added modular Code Input & Reader Plugin (`CodeReaderPlugin` + `CodeInputPlugin`):
+  - Added backend plugin package (`apps/chat/plugins/`)
+  - Integrated plugin into `apps/chat/views.py`, `apps/chat/services/gemini_client.py`, and `tanyapacil/settings.py`
+  - Added frontend plugin (`static/js/plugins/code_input_plugin.js` & `static/css/code_plugin.css`) 
+  - Added unit tests for code detection, AST analysis, non-execution safety, and chat API integration in `apps/chat/tests.py`
+
 </details>

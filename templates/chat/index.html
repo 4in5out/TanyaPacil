@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'css/vn.css' %}?v={{ asset_version }}" />
+  <link rel="stylesheet" href="{% static 'css/code_plugin.css' %}?v={{ asset_version }}" />
 </head>
 <body>
   <!-- SPLASH SCREEN: RETRO PIXEL CHECKERBOARD UI + CUSTOM LOGO -->
@@ -165,14 +166,16 @@
 
         <div id="vnCitations" class="vn-citations"></div>
 
+        <div id="vnCodeChipBar" class="vn-code-chip-bar" aria-live="polite"></div>
+
         <form id="vnChatForm" class="vn-input-form" autocomplete="off">
-          <input
+          <textarea
             id="vnChatInput"
-            type="text"
+            rows="1"
             class="vn-input"
-            placeholder="Ask Pak Chill..."
-            required
-          />
+            placeholder="Ask Pak Chill... (Shift+Enter: newline, or paste/attach code)"
+          ></textarea>
+          <button type="button" id="btnAttachCode" class="vn-code-btn" title="Attach or paste code snippet">&lt;/&gt;</button>
           <button type="button" id="vnSkipBtn" class="vn-skip-btn">Skip</button>
           <button type="submit" id="vnSendBtn" class="vn-send-btn">Ask</button>
         </form>
@@ -229,6 +232,72 @@
     </div>
   </div>
 
+  <!-- IN-WINDOW MODAL: CODE INPUT PLUGIN EDITOR -->
+  <div id="codeEditorModal" class="vn-modal-backdrop" role="dialog" aria-modal="true" aria-label="Attach Code Snippet">
+    <div class="vn-modal code-editor-modal">
+      <div class="modal-header">
+        <h2>Attach Code Snippet</h2>
+        <button type="button" class="modal-close" data-close-code-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="code-editor-toolbar">
+          <div class="code-toolbar-left">
+            <label for="codeLangSelect" class="code-lang-label">Lang:</label>
+            <select id="codeLangSelect" class="code-lang-select">
+              <option value="auto">Auto-detect</option>
+              <option value="python">Python</option>
+              <option value="java">Java</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="javascript">JavaScript</option>
+              <option value="html">HTML</option>
+              <option value="css">CSS</option>
+              <option value="sql">SQL</option>
+              <option value="plain">Plain Text</option>
+            </select>
+            <label class="mini-btn code-upload-label" title="Load a local code file (max 50 KB)">
+              Load File
+              <input
+                type="file"
+                id="codeFileInput"
+                class="code-upload-input"
+                accept=".py,.pyw,.java,.c,.h,.cpp,.cc,.cxx,.hpp,.js,.jsx,.ts,.tsx,.html,.htm,.css,.sql,.txt"
+              />
+            </label>
+          </div>
+          <div class="code-toolbar-right">
+            <span id="codeFileName" class="code-filename-badge"></span>
+          </div>
+        </div>
+
+        <div class="code-editor-surface">
+          <div id="codeEditorGutter" class="code-editor-gutter" aria-hidden="true">1</div>
+          <textarea
+            id="codeEditorTextarea"
+            class="code-editor-textarea"
+            spellcheck="false"
+            wrap="off"
+            placeholder="Paste or type your code here... (Tab = 4 spaces, Ctrl+Enter = Attach)"
+          ></textarea>
+        </div>
+
+        <div id="codeEditorError" class="code-editor-error" role="alert"></div>
+
+        <div class="code-editor-footer">
+          <div>
+            <div id="codeEditorStatus" class="code-editor-status">0 / 8000 chars • 1 / 300 lines</div>
+            <div class="code-hint-text">Tip: You can also paste multi-line code directly into the chat box.</div>
+          </div>
+          <div class="code-editor-actions">
+            <button type="button" id="btnClearCode" class="mini-btn">Clear</button>
+            <button type="button" class="mini-btn" data-close-code-modal>Cancel</button>
+            <button type="button" id="btnSaveCode" class="vn-send-btn">Attach Code</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Auto-swap background/mascot if user drops custom art into static/assets/ -->
   <script>
     (function () {
@@ -257,6 +326,7 @@
   </script>
   <script src="{% static 'js/bg_vfx.js' %}?v={{ asset_version }}"></script>
   <script src="{% static 'js/audio.js' %}?v={{ asset_version }}"></script>
+  <script src="{% static 'js/plugins/code_input_plugin.js' %}?v={{ asset_version }}"></script>
   <script src="{% static 'js/vn_app.js' %}?v={{ asset_version }}"></script>
 </body>
 </html>

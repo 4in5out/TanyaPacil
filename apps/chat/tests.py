@@ -1,8 +1,12 @@
 import json
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
 from apps.chat.models import ChatMessage
+from apps.chat.plugins import run_input_plugins
+from apps.chat.plugins.code_reader import MAX_CODE_LENGTH
 from apps.resources.models import Resource, ResourceCategory
 
 
@@ -22,6 +26,9 @@ class TanyaPacilFlowTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Pak Chill')
         self.assertContains(resp, 'vn-dialogue-dock')
+        self.assertContains(resp, 'btnAttachCode')
+        self.assertContains(resp, 'codeEditorModal')
+        self.assertContains(resp, 'code_input_plugin.js')
 
     def test_resources_api_returns_active_resources(self):
         resp = self.client.get(reverse('resources:list_api'))
@@ -30,7 +37,8 @@ class TanyaPacilFlowTests(TestCase):
         self.assertEqual(len(data['resources']), 1)
         self.assertEqual(data['resources'][0]['title'], 'DDP1 Recursion Guide')
 
-    def test_chat_send_history_and_reset(self):
+    @patch('apps.chat.views.ask_pak_chill', return_value='Ini penjelasan rekursi dari Pak Chill!')
+    def test_chat_send_history_and_reset(self, _mock_ask):
         send_resp = self.client.post(
             reverse('chat:send_api'),
             data=json.dumps({'message': 'How does recursion work in Python?'}),
@@ -50,3 +58,98 @@ class TanyaPacilFlowTests(TestCase):
         reset_resp = self.client.post(reverse('chat:reset_api'))
         self.assertEqual(reset_resp.status_code, 200)
         self.assertEqual(reset_resp.json()['status'], 'reset')
+
+
+class CodeReaderPluginTests(TestCase):
+    def setUp(self):
+        self.cat = ResourceCategory.objects.create(name='DDP1 Python')
+        self.resource = Resource.objects.create(
+            title='DDP1 Recursion Guide',
+            category=self.cat,
+            resource_type=Resource.TYPE_NOTE,
+            summary='Base case and recursive case explanation.',
+            extracted_text='Recursion requires a base case to avoid RecursionError in Python.',
+        )
+
+    def test_plain_question_is_not_misclassified_as_code(self):
+        ctx = run_input_plugins('Pak Chill, bedanya for loop sama while loop di Python apa ya?')
+        self.assertNotIn('code_reader', ctx.metadata)
+        self.assertEqual(ctx.prompt_sections, [])
+
+    def test_raw_python_code_detection_and_ast_recursion_analysis(self):
+        raw_input = (
+            'Kenapa fungsi ini infinite recursion?\n'
+            'def faktorial(n):\n'
+            '    return n * faktorial(n - 1)\n'
+        )
+        ctx = run_input_plugins(raw_input)
+        meta = ctx.metadata.get('code_reader')
+        self.assertIsNotNone(meta)
+        self.assertEqual(meta['language'], 'python')
+        self.assertTrue(meta['syntax_ok'])
+        self.assertIn('recursion', meta['concepts'])
+        self.assertIn('function', meta['concepts'])
+        self.assertIn('recursion', ctx.rag_query)
+        self.assertIn('```python', ctx.display_markdown)
+        self.assertIn('01 | def faktorial(n):', ctx.prompt_sections[0])
+
+    def test_python_syntax_error_detection_reports_line_number(self):
+        broken_code = 'def halo(nama)\n    print(nama)\n'
+        ctx = run_input_plugins('', code_snippet={'content': broken_code, 'language': 'python'})
+        meta = ctx.metadata['code_reader']
+        self.assertFalse(meta['syntax_ok'])
+        self.assertIn('baris 1', meta['syntax_error'])
+        self.assertIn('SyntaxError', ctx.prompt_sections[0])
+
+    def test_dangerous_code_is_never_executed(self):
+        side_effect_code = 'import os\nraise RuntimeError("MUST_NOT_RUN")\nos.system("echo pwned")\n'
+        ctx = run_input_plugins('', code_snippet={'content': side_effect_code, 'language': 'python'})
+        meta = ctx.metadata['code_reader']
+        self.assertTrue(meta['syntax_ok'])
+        self.assertIn('module import', meta['concepts'])
+
+    @patch('apps.chat.views.ask_pak_chill', return_value='Baris 2 belum punya base case nih!')
+    def test_send_api_accepts_code_only_attachment_and_retrieves_rag(self, mock_ask):
+        code = 'def fib(n):\n    return fib(n - 1) + fib(n - 2)\n'
+        resp = self.client.post(
+            reverse('chat:send_api'),
+            data=json.dumps({
+                'message': '',
+                'code_snippet': {
+                    'content': code,
+                    'language': 'auto',
+                    'filename': 'latihan_rekursi.py',
+                },
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['code_analysis']['language'], 'python')
+        self.assertEqual(data['code_analysis']['filename'], 'latihan_rekursi.py')
+        self.assertIn('recursion', data['code_analysis']['concepts'])
+        self.assertTrue(any(c['title'] == 'DDP1 Recursion Guide' for c in data['citations']))
+
+        # Verify Gemini received numbered code in extra_context
+        _, kwargs = mock_ask.call_args
+        self.assertIn('01 | def fib(n):', kwargs['extra_context'])
+
+        # Verify Backlog stores clean fenced Markdown
+        user_msg = ChatMessage.objects.filter(sender=ChatMessage.SENDER_USER).first()
+        self.assertIn('`latihan_rekursi.py`', user_msg.content)
+        self.assertIn('```python', user_msg.content)
+
+    def test_send_api_rejects_oversized_code_snippet(self):
+        resp = self.client.post(
+            reverse('chat:send_api'),
+            data=json.dumps({
+                'message': 'Cek kode ini',
+                'code_snippet': {
+                    'content': 'x = 1\n' * ((MAX_CODE_LENGTH // 6) + 20),
+                    'language': 'python',
+                },
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('error', resp.json())

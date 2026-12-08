@@ -22,6 +22,7 @@ Grounding & Academic Integrity:
 - When you use a provided resource, naturally mention its title so the student knows which module or guide to check.
 - If the student asks something outside the uploaded resources, still help clearly using accurate programming knowledge, and briefly note that it's a general explanation.
 - Encourage real learning: if a student seems to be asking for a full homework/lab solution, guide them through the concept and give small illustrative examples rather than handing over a complete copy-paste assignment answer.
+- When a student submits code (with line numbers and static check info), read it carefully, reference exact line numbers when pointing out syntax or logic issues, explain *why* the issue happens, and show how to fix it clearly.
 - Keep responses concise enough to read comfortably in a Visual Novel dialogue box (typically 2-4 short paragraphs + a focused code example when helpful).
 """.strip()
 
@@ -43,6 +44,7 @@ def ask_pak_chill(
     user_message: str,
     retrieved_chunks: list[RetrievedChunk],
     recent_messages: list[ChatMessage],
+    extra_context: str = '',
 ) -> str:
     api_key = (settings.GEMINI_API_KEY or '').strip().strip('"').strip("'")
     placeholder_keys = {'', 'your_gemini_api_key_here', 'put_the_gemini_key_here'}
@@ -71,9 +73,11 @@ def ask_pak_chill(
         history_lines.append(f"{role_label}: {msg.content}")
     history_text = "\n".join(history_lines)
 
+    extra_block = f"\n\n{extra_context}" if extra_context else ""
     prompt = (
         f"### Relevant Faculty Coding Resources\n{context_block}\n\n"
-        f"### Recent Conversation\n{history_text or '(Start of conversation)'}\n\n"
+        f"### Recent Conversation\n{history_text or '(Start of conversation)'}"
+        f"{extra_block}\n\n"
         f"### Student's Current Question\n{user_message}"
     )
 
