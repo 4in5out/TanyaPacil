@@ -37,13 +37,21 @@ def _get_or_create_session(request) -> ChatSession:
 @ensure_csrf_cookie
 def index(request):
     session = _get_or_create_session(request)
+    bgm_exts = ('mp3', 'ogg', 'webm', 'wav')
+    bgm_menu_audio = _find_custom_asset('audio', 'bgm_menu', bgm_exts)
+    bgm_classroom_audio = (
+        _find_custom_asset('audio', 'bgm_classroom', bgm_exts)
+        or _find_custom_asset('audio', 'bgm', bgm_exts)
+    )
     custom_assets = {
         'bg_video': _find_custom_asset('bg', 'classroom', ('mp4', 'webm')),
         'bg_image': _find_custom_asset('bg', 'classroom', ('webp', 'gif', 'png', 'jpg', 'jpeg')),
         'mascot_idle': _find_custom_asset('mascot', 'idle', ('webp', 'gif', 'png')),
         'mascot_thinking': _find_custom_asset('mascot', 'thinking', ('webp', 'gif', 'png')),
         'mascot_answering': _find_custom_asset('mascot', 'answering', ('webp', 'gif', 'png')),
-        'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav', 'webm')),
+        'bgm_menu_audio': bgm_menu_audio,
+        'bgm_classroom_audio': bgm_classroom_audio,
+        'bgm_audio': bgm_classroom_audio,
         'voice_audio': _find_custom_asset('audio', 'voice_blip', ('webm', 'wav', 'mp3', 'ogg')),
     }
     return render(

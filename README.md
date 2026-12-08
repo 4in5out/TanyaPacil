@@ -91,4 +91,10 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - Fixed problem `Gemini Client : ClientError: 400 INVALID_ARGUMENT (..)`
 - Updated git ignore to not ignore `media` and `db.sqlite3`
 
+### 8/12/26 — 16:16
+- Added dual Background Music (BGM):
+  - Upgraded `static/js/audio.js` with dual-track looping playback and autoplay-block handling
+  - Added splash screen BGM toggle button 
+  - Synced splash/classroom BGM controls and enter transition in `static/js/vn_app.js`
+
 </details>

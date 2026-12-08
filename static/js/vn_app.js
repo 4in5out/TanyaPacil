@@ -15,6 +15,7 @@
   const skipBtn = document.getElementById('vnSkipBtn');
 
   const bgmBtn = document.getElementById('btnToggleBgm');
+  const splashBgmBtn = document.getElementById('btnSplashBgm');
   const sfxBtn = document.getElementById('btnToggleSfx');
   const backlogBtn = document.getElementById('btnOpenBacklog');
   const resourcesBtn = document.getElementById('btnOpenResources');
@@ -312,11 +313,48 @@
   }
 
   // ===== AUDIO HUD CONTROLS =====
-  bgmBtn.addEventListener('click', () => {
-    const on = audio.toggleBgm();
-    bgmBtn.classList.toggle('active', on);
-    bgmBtn.querySelector('.btn-label').textContent = on ? 'BGM: On' : 'BGM: Off';
+  function syncBgmUi() {
+    const status = audio.getBgmStatus();
+
+    if (bgmBtn) {
+      bgmBtn.classList.toggle('active', status.playing);
+      bgmBtn.setAttribute('aria-pressed', String(status.playing));
+      const label = bgmBtn.querySelector('.btn-label');
+      if (label) {
+        label.textContent = status.playing ? 'BGM: On' : 'BGM: Off';
+      }
+    }
+
+    if (splashBgmBtn) {
+      splashBgmBtn.classList.toggle('active', status.playing);
+      splashBgmBtn.classList.toggle('blocked', status.blocked && !status.muted);
+      splashBgmBtn.setAttribute('aria-pressed', String(status.playing));
+      const label = splashBgmBtn.querySelector('.btn-label');
+      if (label) {
+        if (status.playing) {
+          label.textContent = 'BGM: On';
+        } else if (status.blocked && !status.muted) {
+          label.textContent = 'BGM: Click';
+        } else {
+          label.textContent = 'BGM: Off';
+        }
+      }
+    }
+  }
+
+  bgmBtn.addEventListener('click', async () => {
+    await audio.toggleBgm();
+    syncBgmUi();
   });
+
+  if (splashBgmBtn) {
+    splashBgmBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await audio.toggleBgm();
+      syncBgmUi();
+      splashBgmBtn.blur();
+    });
+  }
 
   sfxBtn.addEventListener('click', () => {
     const on = audio.toggleSfx();
@@ -442,6 +480,8 @@
     splashEntered = true;
 
     audio.playDoorEnterSfx();
+    audio.switchBgm('classroom', 450).then(() => syncBgmUi());
+    syncBgmUi();
     splashScreen.classList.add('opening');
 
     // Trigger bright white flash right as the checker card pops out
@@ -478,7 +518,11 @@
     });
   }
 
-  // ===== INITIAL GREETING =====
+  // ===== INITIAL GREETING & MENU BGM =====
   setMascotState('idle');
   dialogueContent.innerHTML = '';
+  if (splashScreen) {
+    audio.tryStartBgm('menu', 350).then(() => syncBgmUi());
+    syncBgmUi();
+  }
 })();
