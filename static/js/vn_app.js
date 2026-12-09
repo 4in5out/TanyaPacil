@@ -255,12 +255,12 @@
     dialogueScroll.scrollTop = dialogueScroll.scrollHeight;
   }
 
-  function typewriteResponse(markdownText, citations = []) {
+  function typewriteResponse(markdownText, citations = [], { animateMascot = true } = {}) {
     if (typingTimer) clearTimeout(typingTimer);
     fullReplyMarkdown = markdownText || '';
     currentCitations = citations;
     citationsEl.innerHTML = '';
-    setMascotState('answering');
+    if (animateMascot) setMascotState('answering');
     skipBtn.classList.add('visible');
 
     let index = 0;
@@ -621,9 +621,9 @@
       chatInput.focus();
     }, 400);
 
-    // Typewrite Pak Chill's random short greeting right as the HUD settles in
+    // Typewrite Pak Chill's random short greeting right as the HUD settles in (keep idle animation)
     setTimeout(() => {
-      typewriteResponse(getRandomGreeting());
+      typewriteResponse(getRandomGreeting(), [], { animateMascot: false });
     }, 780);
 
     setTimeout(() => {
