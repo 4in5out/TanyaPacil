@@ -42,7 +42,9 @@ def index(request):
         'bg_image': _find_custom_asset('bg', 'classroom', ('webp', 'gif', 'png', 'jpg', 'jpeg')),
         'mascot_idle': _find_custom_asset('mascot', 'idle', ('webp', 'gif', 'png')),
         'mascot_thinking': _find_custom_asset('mascot', 'thinking', ('webp', 'gif', 'png')),
+        'mascot_found': _find_custom_asset('mascot', 'found', ('webp', 'gif', 'png')),
         'mascot_answering': _find_custom_asset('mascot', 'answering', ('webp', 'gif', 'png')),
+        'mascot_table': _find_custom_asset('mascot', 'table', ('webp', 'gif', 'png')),
         'bgm_audio': _find_custom_asset('audio', 'bgm', ('mp3', 'ogg', 'wav', 'webm')),
         'voice_audio': _find_custom_asset('audio', 'voice_blip', ('webm', 'wav', 'mp3', 'ogg')),
     }

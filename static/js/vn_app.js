@@ -8,6 +8,9 @@
   const dialogueScroll = document.getElementById('vnDialogueScroll');
   const dialogueContent = document.getElementById('vnDialogueContent');
   const citationsEl = document.getElementById('vnCitations');
+  const vnBox = document.getElementById('vnBox');
+  const vnDialogueDock = document.querySelector('.vn-dialogue-dock');
+  const expandBtn = document.getElementById('btnToggleExpand');
 
   const chatForm = document.getElementById('vnChatForm');
   const chatInput = document.getElementById('vnChatInput');
@@ -32,9 +35,21 @@
   const resourcesBody = document.getElementById('resourcesBody');
 
   let typingTimer = null;
+  let foundTimer = null;
   let fullReplyMarkdown = '';
   let currentCitations = [];
   let isSending = false;
+
+  // Matches found.gif exact duration (8 frames @ 7fps = 1120ms + 30ms buffer)
+  const FOUND_ANIMATION_MS = 1150;
+
+  // Preload custom mascot GIFs so state transitions are instant with zero flicker
+  ['mascot_idle', 'mascot_thinking', 'mascot_found', 'mascot_answering'].forEach((key) => {
+    if (customAssets[key]) {
+      const preload = new Image();
+      preload.src = customAssets[key];
+    }
+  });
 
   // ===== CSRF HELPER =====
   function getCookie(name) {
@@ -46,21 +61,54 @@
     return '';
   }
 
-  // ===== MASCOT 3-STATE CONTROLLER =====
+  // ===== MASCOT STATE CONTROLLER (idle / thinking / found [one-shot] / answering) =====
   function setMascotState(state) {
-    const valid = ['idle', 'thinking', 'answering'].includes(state) ? state : 'idle';
+    const valid = ['idle', 'thinking', 'found', 'answering'].includes(state) ? state : 'idle';
     mascotWrapper.dataset.state = valid;
 
     if (mascotCustomImg) {
       const customMap = {
         idle: customAssets.mascot_idle,
         thinking: customAssets.mascot_thinking || customAssets.mascot_idle,
+        found: customAssets.mascot_found || customAssets.mascot_answering || customAssets.mascot_idle,
         answering: customAssets.mascot_answering || customAssets.mascot_idle,
       };
       if (customMap[valid]) {
-        mascotCustomImg.src = customMap[valid];
+        // Append timestamp on one-shot 'found' so non-looping GIF/WebP always replays from frame 1
+        mascotCustomImg.src = valid === 'found'
+          ? `${customMap[valid]}?play=${Date.now()}`
+          : customMap[valid];
       }
     }
+  }
+
+  function setBoxExpanded(expanded) {
+    if (!vnBox) return;
+    vnBox.classList.toggle('expanded', expanded);
+    if (vnDialogueDock) vnDialogueDock.classList.toggle('expanded', expanded);
+    if (expandBtn) expandBtn.textContent = expanded ? 'Shrink' : 'Expand';
+  }
+
+  if (expandBtn) {
+    expandBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setBoxExpanded(!vnBox.classList.contains('expanded'));
+    });
+  }
+
+  function playFoundThenAnswer(markdownText, citations = []) {
+    if (foundTimer) {
+      clearTimeout(foundTimer);
+      foundTimer = null;
+    }
+    setMascotState('found');
+    audio.playFoundSfx();
+    foundTimer = setTimeout(() => {
+      foundTimer = null;
+      // Morph the chatbox larger right as Pak Chill starts talking
+      setBoxExpanded(true);
+      typewriteResponse(markdownText, citations);
+    }, FOUND_ANIMATION_MS);
   }
 
   // ===== SAFE LIGHTWEIGHT MARKDOWN RENDERER =====
@@ -180,6 +228,10 @@
       clearTimeout(typingTimer);
       typingTimer = null;
     }
+    if (foundTimer) {
+      clearTimeout(foundTimer);
+      foundTimer = null;
+    }
     dialogueContent.innerHTML = renderMarkdown(fullReplyMarkdown);
     attachCopyButtons(dialogueContent);
     renderCitations(currentCitations);
@@ -238,6 +290,10 @@
       clearTimeout(typingTimer);
       typingTimer = null;
     }
+    if (foundTimer) {
+      clearTimeout(foundTimer);
+      foundTimer = null;
+    }
 
     isSending = true;
     sendBtn.disabled = true;
@@ -261,7 +317,7 @@
       if (!resp.ok) {
         typewriteResponse(data.error || 'Oops, something went wrong on the server.');
       } else {
-        typewriteResponse(data.reply, data.citations || []);
+        playFoundThenAnswer(data.reply, data.citations || []);
       }
     } catch (err) {
       typewriteResponse('Waduh, koneksi ke server lagi terputus. Coba kirim lagi ya!');
@@ -428,10 +484,24 @@
       headers: { 'X-CSRFToken': getCookie('csrftoken') },
     });
     citationsEl.innerHTML = '';
+    setBoxExpanded(false);
     typewriteResponse("Ada yang mau ditanyain lagi?");
   });
 
-  // ===== SPLASH SCREEN: CLASSROOM DOOR -> WHITE FLASH -> ZOOM INTO CLASSROOM =====
+  // ===== RANDOM SHORT GREETINGS (5 VARIATIONS) =====
+  const GREETINGS = [
+    "Yo! **Pak Chill** di sini. Mau bahas materi DDP1 apa hari ini?",
+    "Santai dulu, tarik napas — ada kodingan Python yang lagi bikin bingung?",
+    "Halo! Duduk santai aja. Lagi mau review slide week berapa nih?",
+    "Hey! **Pak Chill** siap bantu. Tanya soal Python, error, atau modul DDP1 ya.",
+    "Selamat datang di kelas! Lagi stuck di lab atau mau belajar santai? Tanya aja.",
+  ];
+
+  function getRandomGreeting() {
+    return GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+  }
+
+  // ===== SPLASH SCREEN: CHECKERBOARD -> WHITE FLASH -> ZOOM INTO CLASSROOM =====
   let splashEntered = false;
   if (splashScreen && vnViewport) {
     vnViewport.classList.add('pre-enter');
@@ -462,6 +532,11 @@
       chatInput.focus();
     }, 400);
 
+    // Typewrite Pak Chill's random short greeting right as the HUD settles in
+    setTimeout(() => {
+      typewriteResponse(getRandomGreeting());
+    }, 780);
+
     setTimeout(() => {
       if (splashFlash) splashFlash.classList.remove('flash-out');
       if (vnViewport) vnViewport.classList.remove('pre-enter');
@@ -480,5 +555,5 @@
 
   // ===== INITIAL GREETING =====
   setMascotState('idle');
-  dialogueContent.innerHTML = '';
+  dialogueContent.innerHTML = splashScreen ? '' : renderMarkdown(getRandomGreeting());
 })();

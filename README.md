@@ -89,6 +89,17 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 
 ### 7/12/26 — 4:21
 - Fixed problem `Gemini Client : ClientError: 400 INVALID_ARGUMENT (..)`
+- Fixed gemini's client configuration
 - Updated git ignore to not ignore `media` and `db.sqlite3`
+
+### 9/12/26 — 11:04 - branch : before-code-reader-implementation
+- Changed the old vibe-coded panda mascot 
+- Added 4 event; `thinking`, `answering`, `idle`, `aha`, and a `table`
+- Added 3 new resource for week 15, also added in the fixtures
+- Updated the chatbox to be able to expand and shrink
+- Updated the UI
+- Added extra dialogues
+- Added extra vfx (on the mascot)
+
 
 </details>
