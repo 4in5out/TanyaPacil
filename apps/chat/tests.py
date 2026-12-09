@@ -1,11 +1,12 @@
 import json
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from pypdf import PdfReader
 
 from apps.chat.models import ChatMessage
 from apps.chat.plugins import run_input_plugins
@@ -40,6 +41,26 @@ class TanyaPacilFlowTests(TestCase):
         data = resp.json()
         self.assertEqual(len(data['resources']), 1)
         self.assertEqual(data['resources'][0]['title'], 'DDP1 Recursion Guide')
+
+        detail_resp = self.client.get(reverse('resources:detail_api', args=[self.resource.id]))
+        self.assertEqual(detail_resp.status_code, 200)
+        detail = detail_resp.json()
+        self.assertEqual(detail['title'], 'DDP1 Recursion Guide')
+        self.assertIn('Recursion requires a base case', detail['content'])
+
+        missing_resp = self.client.get(reverse('resources:detail_api', args=[999999]))
+        self.assertEqual(missing_resp.status_code, 404)
+
+        dl_resp = self.client.get(reverse('resources:download_pdf', args=[self.resource.id]))
+        self.assertEqual(dl_resp.status_code, 200)
+        self.assertEqual(dl_resp['Content-Type'], 'application/pdf')
+        self.assertIn('attachment;', dl_resp['Content-Disposition'])
+        self.assertIn('.pdf', dl_resp['Content-Disposition'])
+        reader = PdfReader(BytesIO(dl_resp.content))
+        self.assertGreaterEqual(len(reader.pages), 1)
+        extracted = '\n'.join(p.extract_text() or '' for p in reader.pages)
+        self.assertIn('DDP1 Recursion Guide', extracted)
+        self.assertIn('base case', extracted)
 
     @patch('apps.chat.views.ask_pak_chill', return_value='Ini penjelasan rekursi dari Pak Chill!')
     def test_chat_send_history_and_reset(self, _mock_ask):

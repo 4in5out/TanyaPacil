@@ -1313,6 +1313,93 @@ html, body {
   margin-bottom: 4px;
 }
 
+.resource-title-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resource-title-btn:hover {
+  color: var(--vn-accent);
+  text-decoration: underline;
+}
+
+button.citation-chip {
+  cursor: pointer;
+}
+
+/* In-App Resource / PDF Reader Modal */
+.vn-viewer-backdrop {
+  z-index: 60;
+}
+
+.resource-viewer-modal {
+  width: min(880px, 95vw);
+  max-height: 86vh;
+}
+
+.resource-viewer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 20px;
+  background: rgba(8, 12, 22, 0.52);
+  border-bottom: 2px dashed rgba(246, 201, 103, 0.28);
+}
+
+.resource-viewer-meta-left,
+.resource-viewer-meta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-viewer-content {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--vn-text);
+}
+
+.resource-viewer-content h1,
+.resource-viewer-content h2,
+.resource-viewer-content h3 {
+  font-family: var(--font-pixel-head);
+  color: var(--vn-accent);
+  line-height: 1.45;
+  margin-top: 10px;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.resource-viewer-content h1 { font-size: 0.78rem; }
+.resource-viewer-content h2 { font-size: 0.7rem; }
+.resource-viewer-content h3 { font-size: 0.64rem; color: var(--vn-accent-2); }
+
+.resource-viewer-content hr {
+  border: none;
+  border-top: 2px dashed rgba(246, 201, 103, 0.32);
+  margin: 6px 0;
+}
+
+.resource-viewer-content code {
+  background: rgba(8, 14, 26, 0.78);
+  border: 1px solid rgba(94, 234, 212, 0.4);
+  color: #a7f3d0;
+  padding: 1px 5px;
+  font-family: var(--font-code);
+  font-size: 0.86em;
+}
+
+.resource-viewer-content ul {
+  margin: 0.25em 0 0.5em 1.35em;
+}
+
 .resource-summary {
   font-size: 0.9rem;
   color: var(--vn-muted);

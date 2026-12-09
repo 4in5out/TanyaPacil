@@ -49,6 +49,10 @@
   const resourcesBody = document.getElementById('resourcesBody');
   const resourcesSearchInput = document.getElementById('resourcesSearchInput');
   const resourcesFilterBar = document.getElementById('resourcesFilterBar');
+  const resourceViewerModal = document.getElementById('resourceViewerModal');
+  const resourceViewerTitle = document.getElementById('resourceViewerTitle');
+  const resourceViewerMeta = document.getElementById('resourceViewerMeta');
+  const resourceViewerBody = document.getElementById('resourceViewerBody');
 
   let cachedResources = [];
   let activeResourceFilter = 'all';
@@ -183,6 +187,24 @@
         html += trimmed;
         continue;
       }
+      if (/^---+$/.test(trimmed)) {
+        if (inList) {
+          html += '</ul>';
+          inList = false;
+        }
+        html += '<hr />';
+        continue;
+      }
+      const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+      if (headingMatch) {
+        if (inList) {
+          html += '</ul>';
+          inList = false;
+        }
+        const level = headingMatch[1].length;
+        html += `<h${level}>${formatInline(headingMatch[2])}</h${level}>`;
+        continue;
+      }
       if (/^[-*]\s+/.test(trimmed)) {
         if (!inList) {
           html += '<ul>';
@@ -225,7 +247,23 @@
     citations.forEach((c) => {
       const tag = c.resource_type === 'PDF' ? '[PDF]' : c.resource_type === 'EXTERNAL' ? '[Web]' : '[Note]';
       const href = c.source_url || c.file_url || '';
-      if (href) {
+      if (c.resource_type === 'EXTERNAL' && c.source_url) {
+        const a = document.createElement('a');
+        a.className = 'citation-chip';
+        a.href = c.source_url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${tag} ${c.title}`;
+        citationsEl.appendChild(a);
+      } else if (c.id) {
+        const a = document.createElement('a');
+        a.className = 'citation-chip';
+        a.href = `/api/resources/${encodeURIComponent(c.id)}/download/`;
+        a.setAttribute('download', '');
+        a.title = 'Click to download PDF';
+        a.textContent = `${tag} ${c.title}`;
+        citationsEl.appendChild(a);
+      } else if (href) {
         const a = document.createElement('a');
         a.className = 'citation-chip';
         a.href = href;
@@ -500,6 +538,81 @@
     }
   }
 
+  // ===== IN-APP RESOURCE VIEWER MODAL =====
+  async function openResourceViewer(resourceId) {
+    if (!resourceViewerModal || !resourceViewerBody) return;
+    resourceViewerModal.classList.add('open');
+    if (resourceViewerTitle) resourceViewerTitle.textContent = 'Loading resource...';
+    if (resourceViewerMeta) resourceViewerMeta.innerHTML = '';
+    resourceViewerBody.innerHTML = '<p style="color: var(--vn-muted);">Loading content...</p>';
+
+    try {
+      const resp = await fetch(`/api/resources/${encodeURIComponent(resourceId)}/`);
+      if (!resp.ok) {
+        resourceViewerBody.innerHTML = '<p style="color: var(--vn-muted);">Resource not found.</p>';
+        return;
+      }
+      const r = await resp.json();
+      const cat = r.category || 'General';
+      const isExam = cat.toLowerCase().includes('bank soal');
+      const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
+      const openLink = r.source_url || r.file_url;
+
+      if (resourceViewerTitle) resourceViewerTitle.textContent = r.title;
+      if (resourceViewerMeta) {
+        const linkBtn = openLink
+          ? `<a class="mini-btn" href="${escapeHtml(openLink)}" target="_blank" rel="noopener">Open Original</a>`
+          : '';
+        const dlBtn = `<a class="mini-btn" href="/api/resources/${encodeURIComponent(r.id)}/download/" download>Download PDF</a>`;
+        resourceViewerMeta.innerHTML =
+          `<div class="resource-viewer-meta-left">` +
+            `<span class="resource-category-tag${isExam ? ' exam' : ''}">${escapeHtml(cat)}</span>` +
+            `<span style="font-size:0.78rem;color:var(--vn-accent-2);">(${badge})</span>` +
+          `</div>` +
+          `<div class="resource-viewer-meta-actions">` +
+            `${dlBtn}` +
+            `${linkBtn}` +
+            `<button type="button" id="btnViewerAskPakChill" class="mini-btn">Ask Pak Chill</button>` +
+          `</div>`;
+
+        const askBtn = document.getElementById('btnViewerAskPakChill');
+        if (askBtn) {
+          askBtn.addEventListener('click', () => {
+            resourceViewerModal.classList.remove('open');
+            resourcesModal.classList.remove('open');
+            const prompt = isExam
+              ? `Tampilkan daftar soal dari "${r.title}" dan bantu bahas soal yang aku pilih dong, Pak Chill!`
+              : `Jelasin materi dari "${r.title}" secara singkat dan jelas dong, Pak Chill!`;
+            sendQuestion(prompt, null);
+          });
+        }
+      }
+
+      resourceViewerBody.innerHTML = renderMarkdown(r.content || 'No indexed content available yet.');
+      attachCopyButtons(resourceViewerBody);
+      resourceViewerBody.scrollTop = 0;
+    } catch {
+      resourceViewerBody.innerHTML = '<p style="color: var(--vn-muted);">Failed to load resource content.</p>';
+    }
+  }
+
+  document.querySelectorAll('[data-close-viewer]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      resourceViewerModal?.classList.remove('open');
+    });
+  });
+
+  if (resourceViewerModal) {
+    resourceViewerModal.addEventListener('click', (e) => {
+      if (e.target === resourceViewerModal) resourceViewerModal.classList.remove('open');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && resourceViewerModal.classList.contains('open')) {
+        resourceViewerModal.classList.remove('open');
+      }
+    });
+  }
+
   // ===== RESOURCES MODAL =====
   function matchesResourceFilter(r, filterKey, query) {
     const cat = (r.category || '').toLowerCase();
@@ -542,10 +655,15 @@
           `<div class="resource-card">` +
             `<div>` +
               `<div class="resource-category-tag${isExam ? ' exam' : ''}">${escapeHtml(cat)}</div>` +
-              `<div class="resource-title">${escapeHtml(r.title)} <span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span></div>` +
+              `<div class="resource-title">` +
+                `<button type="button" class="resource-title-btn view-resource-btn" data-id="${r.id}">${escapeHtml(r.title)}</button> ` +
+                `<span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span>` +
+              `</div>` +
               `<div class="resource-summary">${escapeHtml(r.summary || 'Indexed faculty study material.')}</div>` +
             `</div>` +
             `<div class="resource-actions">` +
+              `<a class="mini-btn" href="/api/resources/${r.id}/download/" download>PDF</a>` +
+              `<button type="button" class="mini-btn view-resource-btn" data-id="${r.id}">View</button>` +
               `${linkBtn}` +
               `<button type="button" class="mini-btn ask-resource-btn" data-title="${escapeHtml(r.title)}" data-is-exam="${isExam ? '1' : '0'}">Ask Pak Chill</button>` +
             `</div>` +
@@ -553,6 +671,12 @@
         );
       })
       .join('');
+
+    resourcesBody.querySelectorAll('.view-resource-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openResourceViewer(btn.dataset.id);
+      });
+    });
 
     resourcesBody.querySelectorAll('.ask-resource-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

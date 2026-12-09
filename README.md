@@ -9,7 +9,7 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - **Pixel-Art Visual Novel UI**: Single-window classroom scene with custom pixel art, animated lighting VFX, checkerboard splash screen, and a morphing chatbox that expands for long code examples.
 - **Pak Chill Mascot & Audio**: 4 animation states (`idle`, `thinking`, one-shot `found`, `answering`) behind a pixel desk, 5 random opening greetings, Deltarune-style talking SFX, and dual menu/classroom BGM.
 - **Code Input & Reader Plugin**: Attach or paste code snippets for safe AST-assisted explanations and debugging (without executing user code).
-- **Faculty Resource RAG**: Pre-indexed Week 00–15 DDP1 lecture modules (`manage.py seed_resources`) plus Django Admin (`/admin/`) to upload PDFs or external GFG/W3Schools links.
+- **Faculty Resource RAG & Past Exams**: Pre-indexed Week 00–15 DDP1 lecture modules and 6 UTS/UAS past exam packs (2023/2024–2025/2026) via `manage.py seed_resources` (plus `export_resources`), searchable/filterable Resources modal, In-App Reader, and direct PDF download on `[PDF]` citations and resource cards.
 - **In-Window Menu**: Collapsible bottom-left menu for BGM, Voice SFX, Backlog, Resources, New Chat, and Admin.
 
 ## Tech Stack
@@ -131,5 +131,12 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
   - Added `manage.py export_resources` command and `--update` flag to `manage.py seed_resources`
   - Added search bar and category filter tabs (`All`, `UTS / UAS`, `Week 00–15`, `Notes & Web`) to the Resources modal
   - Added unit tests for past-exam chunking, RAG retrieval, and PII check in `apps/chat/tests.py`
+
+### 9/12/26 — 18:01
+- Added In-App Resource Viewer & direct PDF download:
+  - Added pure-Python PDF generator (`apps/resources/services/pdf_generator.py`) with zero external dependencies
+  - Added `/api/resources/<id>/` (detail viewer) and `/api/resources/<id>/download/` (direct `.pdf` download) endpoints in `apps/resources/views.py` & `urls.py`
+  - Updated `[PDF]` citation chips to directly download PDFs on click, and added `PDF` + `View` buttons in the Resources modal (`static/js/vn_app.js`, `templates/chat/index.html`, `static/css/vn.css`)
+  - Added PDF validity verification (`pypdf.PdfReader`) and resource detail tests in `apps/chat/tests.py`
 
 </details>
