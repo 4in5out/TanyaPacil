@@ -89,6 +89,7 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 
 ### 7/12/26 — 4:21
 - Fixed problem `Gemini Client : ClientError: 400 INVALID_ARGUMENT (..)`
+- Fixed gemini's client configuration
 - Updated git ignore to not ignore `media` and `db.sqlite3`
 
 ### 8/12/26 — 16:16
@@ -103,5 +104,17 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
   - Integrated plugin into `apps/chat/views.py`, `apps/chat/services/gemini_client.py`, and `tanyapacil/settings.py`
   - Added frontend plugin (`static/js/plugins/code_input_plugin.js` & `static/css/code_plugin.css`) 
   - Added unit tests for code detection, AST analysis, non-execution safety, and chat API integration in `apps/chat/tests.py`
+
+### 9/12/26 — 11:04 - branch : before-code-reader-plugin
+- Changed the old vibe-coded panda mascot 
+- Added 4 events: `thinking`, `answering`, `idle`, `aha`, and a `table`
+- Added 3 new resources for Week 15, also added in the fixtures
+- Updated the chatbox to be able to expand and shrink
+- Updated the UI
+- Added extra random greetings
+- Added extra VFX (on the mascot)
+
+### 9/12/26 — 11:31
+- merged the branch before-code-reader-plugin to main
 
 </details>

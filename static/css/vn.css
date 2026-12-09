@@ -565,8 +565,8 @@ html, body {
 /* ===== LAYER 3: PAK CHILL MASCOT STAGE (FAR RIGHT MAIN FOCAL POINT) ===== */
 .mascot-stage {
   position: fixed;
-  right: 2vw;
-  bottom: 240px;
+  right: 1vw;
+  bottom: 185px;
   z-index: 12;
   display: flex;
   align-items: flex-end;
@@ -576,13 +576,34 @@ html, body {
 
 .mascot-wrapper {
   position: relative;
-  width: min(470px, 42vw);
-  height: min(490px, 62vh);
+  width: min(680px, 56vw);
+  height: min(700px, 88vh);
+  margin-bottom: -28px;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  filter: drop-shadow(6px 8px 0 rgba(0, 0, 0, 0.48));
+  filter: drop-shadow(-8px 8px 6px rgba(8, 12, 24, 0.55));
   transition: transform 0.15s steps(3);
+}
+
+/* Subtle contact shadow in front of Pak Chill's lower torso where he meets the desk */
+.mascot-wrapper::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-48%);
+  width: 66%;
+  height: 22%;
+  z-index: 13;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background: radial-gradient(
+    ellipse 64% 82% at 50% 95%,
+    rgba(6, 10, 24, 0.62) 0%,
+    rgba(8, 12, 28, 0.28) 52%,
+    transparent 100%
+  );
 }
 
 .mascot-custom-img {
@@ -590,6 +611,27 @@ html, body {
   height: 100%;
   object-fit: contain;
   object-position: right bottom;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.mascot-table-wrap {
+  position: absolute;
+  right: calc(2% - 27px);
+  bottom: -190px;
+  width: 96%;
+  z-index: 14;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(-10px 10px 8px rgba(8, 12, 24, 0.62));
+  pointer-events: none;
+}
+
+.mascot-table-img {
+  width: 100%;
+  height: auto;
+  display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -612,6 +654,7 @@ html, body {
 }
 
 .mascot-wrapper[data-state="idle"] .thought-bubble,
+.mascot-wrapper[data-state="idle"] .eureka-badge,
 .mascot-wrapper[data-state="idle"] .paw-thinking,
 .mascot-wrapper[data-state="idle"] .mouth-talking,
 .mascot-wrapper[data-state="idle"] .mouth-thinking,
@@ -638,6 +681,7 @@ html, body {
 
 .mascot-wrapper[data-state="thinking"] .paw-idle,
 .mascot-wrapper[data-state="thinking"] .paw-answering,
+.mascot-wrapper[data-state="thinking"] .eureka-badge,
 .mascot-wrapper[data-state="thinking"] .mouth-idle,
 .mascot-wrapper[data-state="thinking"] .mouth-talking,
 .mascot-wrapper[data-state="thinking"] .sparkle-group {
@@ -668,6 +712,57 @@ html, body {
   50% { opacity: 1; }
 }
 
+/* --- Mascot State 2.5: FOUND ANSWER (ONE-SHOT "AHA!" ANIMATION) --- */
+.mascot-wrapper[data-state="found"] .panda-body-group {
+  animation: pandaFoundHop 0.68s cubic-bezier(0.22, 1.35, 0.36, 1) 1 forwards;
+  transform-origin: center bottom;
+}
+
+.mascot-wrapper[data-state="found"] .thought-bubble,
+.mascot-wrapper[data-state="found"] .paw-idle,
+.mascot-wrapper[data-state="found"] .paw-thinking,
+.mascot-wrapper[data-state="found"] .mouth-thinking,
+.mascot-wrapper[data-state="found"] .mouth-talking {
+  display: none;
+}
+
+.mascot-wrapper[data-state="found"] .eureka-badge {
+  display: block;
+  transform-origin: 150px 38px;
+  animation: eurekaPop 0.68s cubic-bezier(0.2, 1.4, 0.35, 1) 1 forwards;
+}
+
+.mascot-wrapper[data-state="found"] .paw-answering {
+  display: block;
+  transform-origin: 215px 215px;
+  animation: pawRaiseOnce 0.68s ease-out 1 forwards;
+}
+
+.mascot-wrapper[data-state="found"] .sparkle-group {
+  display: block;
+  animation: eurekaPop 0.68s ease-out 1 forwards;
+}
+
+@keyframes pandaFoundHop {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-18px) scale(1.04); }
+  65% { transform: translateY(-4px) scale(1.01); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes eurekaPop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.4); }
+  35% { opacity: 1; transform: translateY(-4px) scale(1.18); }
+  75% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0.95; transform: translateY(0) scale(1); }
+}
+
+@keyframes pawRaiseOnce {
+  0% { transform: rotate(12deg); }
+  45% { transform: rotate(-14deg); }
+  100% { transform: rotate(-4deg); }
+}
+
 /* --- Mascot State 3: ANSWERING --- */
 .mascot-wrapper[data-state="answering"] .panda-body-group {
   animation: pandaTalkBounce 0.38s steps(2) infinite;
@@ -677,6 +772,7 @@ html, body {
 .mascot-wrapper[data-state="answering"] .paw-idle,
 .mascot-wrapper[data-state="answering"] .paw-thinking,
 .mascot-wrapper[data-state="answering"] .thought-bubble,
+.mascot-wrapper[data-state="answering"] .eureka-badge,
 .mascot-wrapper[data-state="answering"] .mouth-idle,
 .mascot-wrapper[data-state="answering"] .mouth-thinking {
   display: none;
@@ -719,14 +815,19 @@ html, body {
   50% { opacity: 1; transform: scale(1.08); }
 }
 
-/* ===== LAYER 4: PIXEL-ART VISUAL NOVEL DIALOGUE BOX ===== */
+/* ===== LAYER 4: PIXEL-ART VISUAL NOVEL DIALOGUE BOX (LEFT-ALIGNED BESIDE PAK CHILL) ===== */
 .vn-dialogue-dock {
   position: relative;
   z-index: 20;
   width: 100%;
-  max-width: 1040px;
-  margin: 0 auto 16px;
-  padding: 0 18px;
+  max-width: min(760px, calc(100vw - 560px));
+  margin: 0 0 16px 124px;
+  padding: 0 18px 0 0;
+  transition: max-width 0.36s cubic-bezier(0.22, 0.85, 0.35, 1);
+}
+
+.vn-dialogue-dock.expanded {
+  max-width: min(840px, calc(100vw - 540px));
 }
 
 .vn-box {
@@ -743,16 +844,42 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: background 0.32s ease, box-shadow 0.32s ease;
+}
+
+.vn-box.expanded {
+  background: rgba(12, 17, 30, 0.78);
+}
+
+.vn-expand-btn {
+  pointer-events: auto;
+  background: rgba(12, 17, 30, 0.82);
+  border: 2px solid rgba(246, 201, 103, 0.75);
+  color: var(--vn-accent);
+  font-family: var(--font-pixel-head);
+  font-size: 0.5rem;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow: var(--vn-pixel-shadow-sm);
+  text-shadow: 1px 1px 0 #000;
+  transition: transform 0.08s steps(2), background 0.1s ease;
+}
+
+.vn-expand-btn:hover {
+  background: rgba(246, 201, 103, 0.22);
+  transform: translate(-1px, -1px);
 }
 
 .vn-nameplate-row {
   position: absolute;
-  top: -19px;
+  top: -17px;
   left: 16px;
   right: 16px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   pointer-events: none;
 }
 
@@ -782,6 +909,11 @@ html, body {
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
   user-select: text;
   cursor: pointer;
+  transition: height 0.36s cubic-bezier(0.22, 0.85, 0.35, 1);
+}
+
+.vn-box.expanded .vn-dialogue-scroll {
+  height: min(540px, 62vh);
 }
 
 .vn-dialogue-scroll::-webkit-scrollbar,
@@ -1132,15 +1264,22 @@ html, body {
 }
 
 @media (max-width: 1280px) {
-  .vn-dialogue-dock {
-    padding-left: 130px;
+  .vn-dialogue-dock,
+  .vn-dialogue-dock.expanded {
+    max-width: min(700px, calc(100vw - 460px));
+    margin-left: 124px;
   }
 }
 
 @media (max-width: 720px) {
   .brand-sub { display: none; }
   .hud-btn { padding: 6px 8px; font-size: 0.5rem; }
-  .vn-dialogue-dock { padding-left: 18px; padding-bottom: 48px; }
+  .vn-dialogue-dock,
+  .vn-dialogue-dock.expanded {
+    max-width: 100%;
+    margin: 0 0 12px 0;
+    padding: 0 14px 48px;
+  }
   .vn-dialogue-scroll { height: 22vh; font-size: 0.96rem; }
   .mascot-stage { right: 6px; bottom: 235px; }
   .mascot-wrapper { width: 250px; height: 260px; }

@@ -74,6 +74,18 @@
             <circle class="thought-dot-3" cx="267" cy="40" r="4.5" fill="#1f2937" />
           </g>
 
+          <!-- Eureka Lightbulb / "Aha!" Pop (Visible once in FOUND state) -->
+          <g class="eureka-badge">
+            <circle cx="150" cy="30" r="22" fill="#f6c967" opacity="0.28" />
+            <circle cx="150" cy="30" r="14" fill="#fde047" stroke="#1d2433" stroke-width="3" />
+            <rect x="145" y="42" width="10" height="7" fill="#64748b" stroke="#1d2433" stroke-width="2" />
+            <line x1="150" y1="6" x2="150" y2="12" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="126" y1="16" x2="132" y2="20" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="174" y1="16" x2="168" y2="20" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="122" y1="32" x2="128" y2="32" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="178" y1="32" x2="172" y2="32" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+          </g>
+
           <!-- Sparkles (Visible in ANSWERING state) -->
           <g class="sparkle-group" fill="#f6c967">
             <path d="M52 72 L56 82 L66 86 L56 90 L52 100 L48 90 L38 86 L48 82 Z" />
@@ -151,13 +163,14 @@
           </g>
         </svg>
       </div>
+      <div id="mascotTableWrap" class="mascot-table-wrap" aria-hidden="true"></div>
     </section>
 
     <!-- LAYER 4: CUSTOMIZED VISUAL NOVEL DIALOGUE BOX -->
     <section class="vn-dialogue-dock" aria-label="Dialogue Box">
-      <div class="vn-box">
+      <div id="vnBox" class="vn-box">
         <div class="vn-nameplate-row">
-          <div class="vn-nameplate">Pak Chill</div>
+          <button type="button" id="btnToggleExpand" class="vn-expand-btn" title="Expand or minimize dialogue box">Expand</button>
         </div>
 
         <div id="vnDialogueScroll" class="vn-dialogue-scroll" title="Click to skip typing animation">
@@ -321,6 +334,13 @@
         img.src = assets.mascot_idle;
         img.alt = 'Pak Chill';
         wrapper.appendChild(img);
+      }
+
+      if (assets.mascot_table) {
+        const tableWrap = document.getElementById('mascotTableWrap');
+        if (tableWrap) {
+          tableWrap.innerHTML = `<img class="mascot-table-img" src="${assets.mascot_table}" alt="Pak Chill's Desk" />`;
+        }
       }
     })();
   </script>
