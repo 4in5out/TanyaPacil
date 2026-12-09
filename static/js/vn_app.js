@@ -47,6 +47,11 @@
   const backlogBody = document.getElementById('backlogBody');
   const resourcesModal = document.getElementById('resourcesModal');
   const resourcesBody = document.getElementById('resourcesBody');
+  const resourcesSearchInput = document.getElementById('resourcesSearchInput');
+  const resourcesFilterBar = document.getElementById('resourcesFilterBar');
+
+  let cachedResources = [];
+  let activeResourceFilter = 'all';
 
   let typingTimer = null;
   let foundTimer = null;
@@ -496,6 +501,87 @@
   }
 
   // ===== RESOURCES MODAL =====
+  function matchesResourceFilter(r, filterKey, query) {
+    const cat = (r.category || '').toLowerCase();
+    const isExam = cat.includes('bank soal') || cat.includes('uts') || cat.includes('uas');
+    const isWeek = cat.startsWith('week ');
+
+    if (filterKey === 'exams' && !isExam) return false;
+    if (filterKey === 'weeks' && !isWeek) return false;
+    if (filterKey === 'other' && (isExam || isWeek)) return false;
+
+    if (query) {
+      const hay = `${r.title || ''} ${r.category || ''} ${r.summary || ''}`.toLowerCase();
+      return hay.includes(query);
+    }
+    return true;
+  }
+
+  function renderResourcesList() {
+    const query = (resourcesSearchInput?.value || '').trim().toLowerCase();
+    const filtered = cachedResources.filter((r) =>
+      matchesResourceFilter(r, activeResourceFilter, query)
+    );
+
+    if (!filtered.length) {
+      resourcesBody.innerHTML =
+        '<p style="color: var(--vn-muted);">No matching resources found. Try another keyword or filter tab.</p>';
+      return;
+    }
+
+    resourcesBody.innerHTML = filtered
+      .map((r) => {
+        const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
+        const cat = r.category || 'General';
+        const isExam = cat.toLowerCase().includes('bank soal');
+        const openLink = r.source_url || r.file_url;
+        const linkBtn = openLink
+          ? `<a class="mini-btn" href="${escapeHtml(openLink)}" target="_blank" rel="noopener">Open</a>`
+          : '';
+        return (
+          `<div class="resource-card">` +
+            `<div>` +
+              `<div class="resource-category-tag${isExam ? ' exam' : ''}">${escapeHtml(cat)}</div>` +
+              `<div class="resource-title">${escapeHtml(r.title)} <span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span></div>` +
+              `<div class="resource-summary">${escapeHtml(r.summary || 'Indexed faculty study material.')}</div>` +
+            `</div>` +
+            `<div class="resource-actions">` +
+              `${linkBtn}` +
+              `<button type="button" class="mini-btn ask-resource-btn" data-title="${escapeHtml(r.title)}" data-is-exam="${isExam ? '1' : '0'}">Ask Pak Chill</button>` +
+            `</div>` +
+          `</div>`
+        );
+      })
+      .join('');
+
+    resourcesBody.querySelectorAll('.ask-resource-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        resourcesModal.classList.remove('open');
+        const isExam = btn.dataset.isExam === '1';
+        const prompt = isExam
+          ? `Tampilkan daftar soal dari "${btn.dataset.title}" dan bantu bahas soal yang aku pilih dong, Pak Chill!`
+          : `Jelasin materi dari "${btn.dataset.title}" secara singkat dan jelas dong, Pak Chill!`;
+        sendQuestion(prompt, null);
+      });
+    });
+  }
+
+  if (resourcesSearchInput) {
+    resourcesSearchInput.addEventListener('input', () => renderResourcesList());
+  }
+
+  if (resourcesFilterBar) {
+    resourcesFilterBar.querySelectorAll('.resource-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeResourceFilter = btn.dataset.filter || 'all';
+        resourcesFilterBar.querySelectorAll('.resource-filter-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderResourcesList();
+      });
+    });
+  }
+
   async function openResources() {
     resourcesModal.classList.add('open');
     resourcesBody.innerHTML = '<p style="color: var(--vn-muted);">Loading faculty coding resources...</p>';
@@ -503,38 +589,13 @@
       const resp = await fetch('/api/resources/');
       const data = await resp.json();
       if (!data.resources || !data.resources.length) {
+        cachedResources = [];
         resourcesBody.innerHTML =
           '<p style="color: var(--vn-muted);">No resources uploaded yet. Add PDFs or GFG/W3Schools links in <a href="/admin/" target="_blank" style="color: var(--vn-accent);">Django Admin</a>!</p>';
         return;
       }
-      resourcesBody.innerHTML = data.resources
-        .map((r) => {
-          const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
-          const openLink = r.source_url || r.file_url;
-          const linkBtn = openLink
-            ? `<a class="mini-btn" href="${escapeHtml(openLink)}" target="_blank" rel="noopener">Open</a>`
-            : '';
-          return (
-            `<div class="resource-card">` +
-              `<div>` +
-                `<div class="resource-title">${escapeHtml(r.title)} <span style="font-size:0.74rem;color:var(--vn-accent-2);font-weight:500;">(${badge})</span></div>` +
-                `<div class="resource-summary">${escapeHtml(r.summary || 'Indexed faculty study material.')}</div>` +
-              `</div>` +
-              `<div class="resource-actions">` +
-                `${linkBtn}` +
-                `<button type="button" class="mini-btn ask-resource-btn" data-title="${escapeHtml(r.title)}">Ask Pak Chill</button>` +
-              `</div>` +
-            `</div>`
-          );
-        })
-        .join('');
-
-      resourcesBody.querySelectorAll('.ask-resource-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          resourcesModal.classList.remove('open');
-          sendQuestion(`Jelasin materi dari "${btn.dataset.title}" secara singkat dan jelas dong, Pak Chill!`);
-        });
-      });
+      cachedResources = data.resources;
+      renderResourcesList();
     } catch {
       resourcesBody.innerHTML = '<p style="color: var(--vn-muted);">Failed to load resources.</p>';
     }

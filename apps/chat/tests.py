@@ -1,12 +1,16 @@
 import json
+from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
 from apps.chat.models import ChatMessage
 from apps.chat.plugins import run_input_plugins
 from apps.chat.plugins.code_reader import MAX_CODE_LENGTH
+from apps.chat.services.retriever import _chunk_text, retrieve_relevant_resources
 from apps.resources.models import Resource, ResourceCategory
 
 
@@ -153,3 +157,51 @@ class CodeReaderPluginTests(TestCase):
         )
         self.assertEqual(resp.status_code, 400)
         self.assertIn('error', resp.json())
+
+
+class PastExamResourcesTests(TestCase):
+    def test_question_aware_chunking_keeps_questions_intact_and_adds_toc(self):
+        sample = (
+            "# UTS Sample\n\n---\n"
+            "### Soal 1 — Diamond\nPertanyaan diamond.\nKunci: loop.\n\n---\n"
+            "### Soal 2 — VLOOKUP\nPertanyaan vlookup.\nKunci: index.\n"
+        )
+        chunks = _chunk_text(sample)
+        self.assertEqual(len(chunks), 3)
+        self.assertIn("Daftar Soal:", chunks[0])
+        self.assertIn("Soal 1 — Diamond", chunks[0])
+        self.assertIn("Soal 2 — VLOOKUP", chunks[0])
+        self.assertIn("Pertanyaan vlookup", chunks[2])
+        self.assertIn("Kunci: index", chunks[2])
+
+    def test_seed_resources_loads_all_past_exams_and_rag_retrieves_specific_questions(self):
+        out = StringIO()
+        call_command('seed_resources', stdout=out)
+        self.assertGreaterEqual(Resource.objects.filter(is_active=True).count(), 39)
+        self.assertEqual(Resource.objects.filter(category__name='Bank Soal UTS').count(), 3)
+        self.assertEqual(Resource.objects.filter(category__name='Bank Soal UAS').count(), 3)
+
+        # Idempotent re-run
+        call_command('seed_resources', stdout=out)
+        self.assertEqual(Resource.objects.filter(category__name='Bank Soal UTS').count(), 3)
+
+        # Specific question retrieval across UTS & UAS packs
+        queries = [
+            ('UTS 2023 vlookup', 'vlookup'),
+            ('UTS 2024 make_username ASCII', 'make_username'),
+            ('UTS 2025 affine_cipher', 'affine_cipher'),
+            ('UAS 2024 FlyingCar multiple inheritance', 'FlyingCar'),
+            ('UAS 2025 OddSquareRange iterator', 'OddSquareRange'),
+            ('enumerate_rows generator dictionary', 'enumerate_rows'),
+        ]
+        for query, expected_token in queries:
+            chunks = retrieve_relevant_resources(query, top_k=3)
+            self.assertTrue(chunks, f'No chunks retrieved for {query}')
+            combined = '\n'.join(c.snippet for c in chunks)
+            self.assertIn(expected_token, combined, f'{expected_token} missing for query: {query}')
+
+    def test_fixture_contains_no_student_pii_from_scanned_exam(self):
+        fixture_path = Path('apps/resources/fixtures/ddp1_resources.json')
+        raw = fixture_path.read_text(encoding='utf-8')
+        self.assertNotIn('David Liman', raw)
+        self.assertNotIn('2506601956', raw)

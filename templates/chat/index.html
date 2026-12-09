@@ -238,8 +238,23 @@
   <div id="resourcesModal" class="vn-modal-backdrop" role="dialog" aria-modal="true" aria-label="Faculty Resources">
     <div class="vn-modal">
       <div class="modal-header">
-        <h2>Faculty Coding Resources (PDFs, GFG, W3Schools)</h2>
+        <h2>Faculty Resources &amp; Past Exams (UTS / UAS)</h2>
         <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="resources-toolbar">
+        <input
+          type="search"
+          id="resourcesSearchInput"
+          class="resources-search-input"
+          placeholder="Search slides, UTS/UAS, topics..."
+          autocomplete="off"
+        />
+        <div id="resourcesFilterBar" class="resources-filter-bar" role="tablist" aria-label="Filter resources">
+          <button type="button" class="resource-filter-btn active" data-filter="all">All</button>
+          <button type="button" class="resource-filter-btn" data-filter="exams">UTS / UAS</button>
+          <button type="button" class="resource-filter-btn" data-filter="weeks">Week 00–15</button>
+          <button type="button" class="resource-filter-btn" data-filter="other">Notes &amp; Web</button>
+        </div>
       </div>
       <div id="resourcesBody" class="modal-body"></div>
     </div>

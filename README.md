@@ -121,4 +121,15 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 ### 9/12/26 — 15:36
 - Added new behaviours on the `PAK_CHILL_SYSTEM_PROMPT` 
 
+### 9/12/26 — 17:17
+- Updated menu/splash screen BGM audio (`static/assets/audio/bgm_menu.wav`)
+
+### 9/12/26 — 17:33
+- Added 6 DDP1 Past Exam packs (UTS & UAS 2023/2024 – 2025/2026) with verified solutions & AI exam mode:
+  - Added `Bank Soal UTS` & `Bank Soal UAS` categories and all 6 exam packs (98 questions total, PII-free) into `apps/resources/fixtures/ddp1_resources.json`
+  - Upgraded `apps/chat/services/retriever.py` with question-aware chunking + table-of-contents chunk, and added Past Exam Mode instructions to `PAK_CHILL_SYSTEM_PROMPT`
+  - Added `manage.py export_resources` command and `--update` flag to `manage.py seed_resources`
+  - Added search bar and category filter tabs (`All`, `UTS / UAS`, `Week 00–15`, `Notes & Web`) to the Resources modal
+  - Added unit tests for past-exam chunking, RAG retrieval, and PII check in `apps/chat/tests.py`
+
 </details>

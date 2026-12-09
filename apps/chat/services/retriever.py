@@ -32,10 +32,42 @@ def _tokenize(text: str) -> list[str]:
     return [t for t in tokens if len(t) > 1 and t not in STOPWORDS]
 
 
+QUESTION_SPLIT_RE = re.compile(r'\n(?=###\s+(?:Soal|Question)\b)')
+
+
 def _chunk_text(text: str, chunk_size: int = 900, overlap: int = 150) -> list[str]:
     clean = (text or '').strip()
     if not clean:
         return []
+
+    # Question-aware chunking for structured past-exam packs (Bank Soal UTS/UAS)
+    if re.search(r'^###\s+(?:Soal|Question)\b', clean, re.MULTILINE):
+        parts = [p.strip() for p in QUESTION_SPLIT_RE.split(clean) if p.strip()]
+        header = ''
+        question_blocks = parts
+        if parts and not re.match(r'^###\s+(?:Soal|Question)\b', parts[0]):
+            header = parts[0]
+            question_blocks = parts[1:]
+
+        chunks: list[str] = []
+        # Add a compact Table-of-Contents chunk so overview queries ("daftar soal") list every question
+        toc_lines = [b.splitlines()[0].lstrip('#').strip() for b in question_blocks]
+        toc_chunk = (f"{header}\n\n" if header else '') + "Daftar Soal:\n" + '\n'.join(f"- {line}" for line in toc_lines)
+        chunks.append(toc_chunk[:2400])
+
+        for block in question_blocks:
+            if len(block) <= 2400:
+                chunks.append(block)
+            else:
+                start = 0
+                while start < len(block):
+                    end = start + 1800
+                    chunks.append(block[start:end].strip())
+                    if end >= len(block):
+                        break
+                    start = end - 200
+        return chunks
+
     if len(clean) <= chunk_size:
         return [clean]
     chunks = []
