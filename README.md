@@ -116,6 +116,9 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - Added extra VFX (on the mascot)
 
 ### 9/12/26 — 11:31
-- merged the branch before-code-reader-plugin to main
+- Merged the branch before-code-reader-plugin to main
+
+### 9/12/26 — 15:36
+- Added new behaviours on the `PAK_CHILL_SYSTEM_PROMPT` 
 
 </details>
