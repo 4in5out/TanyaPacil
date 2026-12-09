@@ -13,10 +13,9 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - **In-Window Menu**: Collapsible bottom-left menu for BGM, Voice SFX, Backlog, Resources, New Chat, and Admin.
 
 ## Tech Stack
-- **Backend**: Python 3, Django 5, SQLite, `python-dotenv`
-- **AI, RAG & Code Analysis**: Google Gemini API (`google-genai` / `gemini-3.5-flash-lite`), `pypdf`, `BeautifulSoup4`, `requests`, Python `ast` (read-only static analysis)
-- **Frontend & Visuals**: HTML5, CSS3 (Pixel-Art UI), Vanilla JavaScript, HTML5 Canvas VFX, Web Audio API, Piskel (pixel art & GIF animations)
-- **Deployment & Hosting**: Render.com, Gunicorn (WSGI), WhiteNoise (static file serving)
+- **Backend**: Python, Django, SQLite
+- **AI & PDF Parsing**: Google Gemini API (`google-genai`), `pypdf`, `BeautifulSoup4`
+- **Frontend**: HTML, CSS, JavaScript, Canvas VFX, Web Audio API
 
 ## Setup & Run Locally
 
@@ -40,11 +39,6 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
    .\.venv\Scripts\python.exe manage.py runserver
    ```
    Open `http://127.0.0.1:8000/` for the classroom and `http://127.0.0.1:8000/admin/` to upload resources.
-
-## Deployment (Render.com)
-Configured via `render.yaml` and `build.sh`:
-1. Push to GitHub and connect the repo on [Render.com](https://render.com/) (**New + → Blueprint**).
-2. Set `GEMINI_API_KEY` in Render's Environment Variables and deploy — `build.sh` automatically runs `collectstatic`, `migrate`, and `seed_resources`.
 
 ## Development Log
 
@@ -144,9 +138,5 @@ Configured via `render.yaml` and `build.sh`:
   - Added `/api/resources/<id>/` (detail viewer) and `/api/resources/<id>/download/` (direct `.pdf` download) endpoints in `apps/resources/views.py` & `urls.py`
   - Updated `[PDF]` citation chips to directly download PDFs on click, and added `PDF` + `View` buttons in the Resources modal (`static/js/vn_app.js`, `templates/chat/index.html`, `static/css/vn.css`)
   - Added PDF validity verification (`pypdf.PdfReader`) and resource detail tests in `apps/chat/tests.py`
-
-### 9/12/26 — 19:55
-- Configured Render.com deployment (`gunicorn`, `whitenoise`, `build.sh`, `render.yaml`, proxy & CSRF settings)
-- Updated `README.md` features, tech stack, and deployment guide
 
 </details>
