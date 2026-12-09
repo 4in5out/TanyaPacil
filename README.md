@@ -92,14 +92,29 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - Fixed gemini's client configuration
 - Updated git ignore to not ignore `media` and `db.sqlite3`
 
-### 9/12/26 — 11:04 - branch : before-code-reader-implementation
+### 8/12/26 — 16:16
+- Added dual Background Music (BGM):
+  - Upgraded `static/js/audio.js` with dual-track looping playback and autoplay-block handling
+  - Added splash screen BGM toggle button 
+  - Synced splash/classroom BGM controls and enter transition in `static/js/vn_app.js`
+
+### 8/12/26 — 20:32
+- Added modular Code Input & Reader Plugin (`CodeReaderPlugin` + `CodeInputPlugin`):
+  - Added backend plugin package (`apps/chat/plugins/`)
+  - Integrated plugin into `apps/chat/views.py`, `apps/chat/services/gemini_client.py`, and `tanyapacil/settings.py`
+  - Added frontend plugin (`static/js/plugins/code_input_plugin.js` & `static/css/code_plugin.css`) 
+  - Added unit tests for code detection, AST analysis, non-execution safety, and chat API integration in `apps/chat/tests.py`
+
+### 9/12/26 — 11:04 - branch : before-code-reader-plugin
 - Changed the old vibe-coded panda mascot 
-- Added 4 event; `thinking`, `answering`, `idle`, `aha`, and a `table`
-- Added 3 new resource for week 15, also added in the fixtures
+- Added 4 events: `thinking`, `answering`, `idle`, `aha`, and a `table`
+- Added 3 new resources for Week 15, also added in the fixtures
 - Updated the chatbox to be able to expand and shrink
 - Updated the UI
-- Added extra dialogues
-- Added extra vfx (on the mascot)
+- Added extra random greetings
+- Added extra VFX (on the mascot)
 
+### 9/12/26 — 11:31
+- merged the branch before-code-reader-plugin to main
 
 </details>

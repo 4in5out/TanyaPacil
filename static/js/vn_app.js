@@ -16,8 +16,22 @@
   const chatInput = document.getElementById('vnChatInput');
   const sendBtn = document.getElementById('vnSendBtn');
   const skipBtn = document.getElementById('vnSkipBtn');
+  const attachCodeBtn = document.getElementById('btnAttachCode');
+  const codeChipBar = document.getElementById('vnCodeChipBar');
+
+  const codeEditorModal = document.getElementById('codeEditorModal');
+  const codeEditorTextarea = document.getElementById('codeEditorTextarea');
+  const codeEditorGutter = document.getElementById('codeEditorGutter');
+  const codeLangSelect = document.getElementById('codeLangSelect');
+  const codeFileInput = document.getElementById('codeFileInput');
+  const codeFileName = document.getElementById('codeFileName');
+  const codeEditorStatus = document.getElementById('codeEditorStatus');
+  const codeEditorError = document.getElementById('codeEditorError');
+  const saveCodeBtn = document.getElementById('btnSaveCode');
+  const clearCodeBtn = document.getElementById('btnClearCode');
 
   const bgmBtn = document.getElementById('btnToggleBgm');
+  const splashBgmBtn = document.getElementById('btnSplashBgm');
   const sfxBtn = document.getElementById('btnToggleSfx');
   const backlogBtn = document.getElementById('btnOpenBacklog');
   const resourcesBtn = document.getElementById('btnOpenResources');
@@ -129,7 +143,8 @@
 
   function renderMarkdown(md) {
     const codeBlocks = [];
-    let working = (md || '').replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const normalizedMd = (md || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    let working = normalizedMd.replace(/```([a-zA-Z0-9_+#.-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
       const safeLang = escapeHtml(lang || 'python');
       const safeCode = escapeHtml(code.replace(/\n$/, ''));
@@ -281,10 +296,37 @@
     tick();
   }
 
+  // ===== CODE INPUT PLUGIN =====
+  const codePlugin = window.CodeInputPlugin
+    ? new window.CodeInputPlugin({
+        chatForm,
+        chatInput,
+        attachBtn: attachCodeBtn,
+        chipBar: codeChipBar,
+        modal: codeEditorModal,
+        codeTextarea: codeEditorTextarea,
+        gutter: codeEditorGutter,
+        langSelect: codeLangSelect,
+        fileInput: codeFileInput,
+        fileNameEl: codeFileName,
+        statusEl: codeEditorStatus,
+        errorEl: codeEditorError,
+        saveBtn: saveCodeBtn,
+        clearBtn: clearCodeBtn,
+        closeBtns: Array.from(document.querySelectorAll('[data-close-code-modal]')),
+        onSubmitRequest: () => sendQuestion(chatInput.value),
+      })
+    : null;
+
   // ===== CHAT SUBMISSION =====
-  async function sendQuestion(questionText) {
+  async function sendQuestion(questionText, overrideCodeSnippet = undefined) {
     const message = (questionText || '').trim();
-    if (!message || isSending) return;
+    const codeSnippet =
+      overrideCodeSnippet !== undefined
+        ? overrideCodeSnippet
+        : (codePlugin ? codePlugin.getSnippet() : null);
+
+    if ((!message && !codeSnippet) || isSending) return;
 
     if (typingTimer) {
       clearTimeout(typingTimer);
@@ -298,6 +340,10 @@
     isSending = true;
     sendBtn.disabled = true;
     chatInput.value = '';
+    if (codePlugin) {
+      codePlugin.clearSnippet();
+      codePlugin.resizeChatInput();
+    }
 
     citationsEl.innerHTML = '';
 
@@ -305,13 +351,17 @@
     dialogueContent.innerHTML = '<p><em>...</em></p>';
 
     try {
+      const payload = { message };
+      if (codeSnippet) {
+        payload.code_snippet = codeSnippet;
+      }
       const resp = await fetch('/api/chat/send/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRFToken': getCookie('csrftoken'),
         },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(payload),
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -368,11 +418,48 @@
   }
 
   // ===== AUDIO HUD CONTROLS =====
-  bgmBtn.addEventListener('click', () => {
-    const on = audio.toggleBgm();
-    bgmBtn.classList.toggle('active', on);
-    bgmBtn.querySelector('.btn-label').textContent = on ? 'BGM: On' : 'BGM: Off';
+  function syncBgmUi() {
+    const status = audio.getBgmStatus();
+
+    if (bgmBtn) {
+      bgmBtn.classList.toggle('active', status.playing);
+      bgmBtn.setAttribute('aria-pressed', String(status.playing));
+      const label = bgmBtn.querySelector('.btn-label');
+      if (label) {
+        label.textContent = status.playing ? 'BGM: On' : 'BGM: Off';
+      }
+    }
+
+    if (splashBgmBtn) {
+      splashBgmBtn.classList.toggle('active', status.playing);
+      splashBgmBtn.classList.toggle('blocked', status.blocked && !status.muted);
+      splashBgmBtn.setAttribute('aria-pressed', String(status.playing));
+      const label = splashBgmBtn.querySelector('.btn-label');
+      if (label) {
+        if (status.playing) {
+          label.textContent = 'BGM: On';
+        } else if (status.blocked && !status.muted) {
+          label.textContent = 'BGM: Click';
+        } else {
+          label.textContent = 'BGM: Off';
+        }
+      }
+    }
+  }
+
+  bgmBtn.addEventListener('click', async () => {
+    await audio.toggleBgm();
+    syncBgmUi();
   });
+
+  if (splashBgmBtn) {
+    splashBgmBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await audio.toggleBgm();
+      syncBgmUi();
+      splashBgmBtn.blur();
+    });
+  }
 
   sfxBtn.addEventListener('click', () => {
     const on = audio.toggleSfx();
@@ -512,6 +599,8 @@
     splashEntered = true;
 
     audio.playDoorEnterSfx();
+    audio.switchBgm('classroom', 450).then(() => syncBgmUi());
+    syncBgmUi();
     splashScreen.classList.add('opening');
 
     // Trigger bright white flash right as the checker card pops out
@@ -553,7 +642,11 @@
     });
   }
 
-  // ===== INITIAL GREETING =====
+  // ===== INITIAL GREETING & MENU BGM =====
   setMascotState('idle');
   dialogueContent.innerHTML = splashScreen ? '' : renderMarkdown(getRandomGreeting());
+  if (splashScreen) {
+    audio.tryStartBgm('menu', 350).then(() => syncBgmUi());
+    syncBgmUi();
+  }
 })();

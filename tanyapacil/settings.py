@@ -104,3 +104,6 @@ if not DEBUG:
 # Gemini configuration
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+
+# Chat input plugins
+ENABLE_CODE_READER_PLUGIN = os.getenv('ENABLE_CODE_READER_PLUGIN', 'True').lower() in ('true', '1', 'yes')
