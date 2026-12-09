@@ -3,12 +3,13 @@
 Final Project of DDP1 — Fasilkom UI.  
 Made by **Team C14** (Team 14, Class C) with the help of big G.
 
-**TanyaPacil** is a single-window, pixel-art Visual Novel chatbot web app powered by Django and Google Gemini. Students can ask **Pak Chill** (our chill panda mentor) about DDP1 lecture slides, Python concepts, and curated coding resources like GeeksforGeeks and W3Schools.
+**TanyaPacil** is a single-window, pixel-art Visual Novel chatbot web app powered by Django and Google Gemini. Students can ask **Pak Chill** (our chill mecha mentor) about DDP1 lecture slides, Python concepts, and curated coding resources like GeeksforGeeks and W3Schools.
 
 ## Features
-- **Pixel-Art Visual Novel UI**: Single-window classroom scene with custom pixel art, animated lighting VFX, and a checkerboard splash screen.
-- **Pak Chill Mascot**: 3 animation states (`idle`, `thinking`, `answering`) with Deltarune-style talking SFX and toggleable classroom BGM.
-- **Faculty Resource RAG**: Upload DDP1 PDFs or external links via Django Admin (`/admin/`); text is extracted automatically so Pak Chill can explain and cite them.
+- **Pixel-Art Visual Novel UI**: Single-window classroom scene with custom pixel art, animated lighting VFX, checkerboard splash screen, and a morphing chatbox that expands for long code examples.
+- **Pak Chill Mascot & Audio**: 4 animation states (`idle`, `thinking`, one-shot `found`, `answering`) behind a pixel desk, 5 random opening greetings, Deltarune-style talking SFX, and dual menu/classroom BGM.
+- **Code Input & Reader Plugin**: Attach or paste code snippets for safe AST-assisted explanations and debugging (without executing user code).
+- **Faculty Resource RAG**: Pre-indexed Week 00–15 DDP1 lecture modules (`manage.py seed_resources`) plus Django Admin (`/admin/`) to upload PDFs or external GFG/W3Schools links.
 - **In-Window Menu**: Collapsible bottom-left menu for BGM, Voice SFX, Backlog, Resources, New Chat, and Admin.
 
 ## Tech Stack
