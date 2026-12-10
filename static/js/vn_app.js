@@ -74,6 +74,18 @@
     }
   });
 
+  // Cache found.gif as an in-memory Blob so one-shot replay starts in 0ms even on hosted servers
+  let foundGifBlob = null;
+  let activeFoundBlobUrl = null;
+  if (customAssets.mascot_found) {
+    fetch(customAssets.mascot_found)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob) foundGifBlob = blob;
+      })
+      .catch(() => {});
+  }
+
   // ===== CSRF HELPER =====
   function getCookie(name) {
     const cookies = document.cookie ? document.cookie.split('; ') : [];
@@ -96,8 +108,13 @@
         found: customAssets.mascot_found || customAssets.mascot_answering || customAssets.mascot_idle,
         answering: customAssets.mascot_answering || customAssets.mascot_idle,
       };
-      if (customMap[valid]) {
-        // Append timestamp on one-shot 'found' so non-looping GIF/WebP always replays from frame 1
+      if (valid === 'found' && foundGifBlob) {
+        // Fresh blob URL plays from RAM in 0ms and always restarts a non-looping GIF at frame 1
+        if (activeFoundBlobUrl) URL.revokeObjectURL(activeFoundBlobUrl);
+        activeFoundBlobUrl = URL.createObjectURL(foundGifBlob);
+        mascotCustomImg.src = activeFoundBlobUrl;
+      } else if (customMap[valid]) {
+        // Fallback if blob hasn't finished preloading yet
         mascotCustomImg.src = valid === 'found'
           ? `${customMap[valid]}?play=${Date.now()}`
           : customMap[valid];
@@ -124,14 +141,36 @@
       clearTimeout(foundTimer);
       foundTimer = null;
     }
-    setMascotState('found');
-    audio.playFoundSfx();
-    foundTimer = setTimeout(() => {
-      foundTimer = null;
-      // Morph the chatbox larger right as Pak Chill starts talking
-      setBoxExpanded(true);
-      typewriteResponse(markdownText, citations);
-    }, FOUND_ANIMATION_MS);
+
+    const startFoundCountdown = () => {
+      if (foundTimer) clearTimeout(foundTimer);
+      audio.playFoundSfx();
+      foundTimer = setTimeout(() => {
+        foundTimer = null;
+        // Morph the chatbox larger right as Pak Chill starts talking
+        setBoxExpanded(true);
+        typewriteResponse(markdownText, citations);
+      }, FOUND_ANIMATION_MS);
+    };
+
+    if (mascotCustomImg && customAssets.mascot_found && !foundGifBlob) {
+      // Wait for network image load before starting the 1150ms countdown (with safety cap)
+      let started = false;
+      const onReady = () => {
+        if (started) return;
+        started = true;
+        mascotCustomImg.removeEventListener('load', onReady);
+        mascotCustomImg.removeEventListener('error', onReady);
+        startFoundCountdown();
+      };
+      mascotCustomImg.addEventListener('load', onReady, { once: true });
+      mascotCustomImg.addEventListener('error', onReady, { once: true });
+      setMascotState('found');
+      foundTimer = setTimeout(onReady, 2000);
+    } else {
+      setMascotState('found');
+      startFoundCountdown();
+    }
   }
 
   // ===== SAFE LIGHTWEIGHT MARKDOWN RENDERER =====
