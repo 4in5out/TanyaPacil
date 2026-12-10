@@ -295,13 +295,16 @@
         a.textContent = `${tag} ${c.title}`;
         citationsEl.appendChild(a);
       } else if (c.id) {
-        const a = document.createElement('a');
-        a.className = 'citation-chip';
-        a.href = `/api/resources/${encodeURIComponent(c.id)}/download/`;
-        a.setAttribute('download', '');
-        a.title = 'Click to download PDF';
-        a.textContent = `${tag} ${c.title}`;
-        citationsEl.appendChild(a);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'citation-chip';
+        btn.title = 'Click to view resource';
+        btn.textContent = `${tag} ${c.title}`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openResourceViewer(c.id);
+        });
+        citationsEl.appendChild(btn);
       } else if (href) {
         const a = document.createElement('a');
         a.className = 'citation-chip';
@@ -595,7 +598,8 @@
       const cat = r.category || 'General';
       const isExam = cat.toLowerCase().includes('bank soal');
       const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
-      const openLink = r.source_url || r.file_url;
+      const hasPdf = Boolean(r.has_original_file && r.view_file_url);
+      const openLink = r.source_url || (hasPdf ? r.view_file_url : r.file_url);
 
       if (resourceViewerTitle) resourceViewerTitle.textContent = r.title;
       if (resourceViewerMeta) {
@@ -627,8 +631,15 @@
         }
       }
 
-      resourceViewerBody.innerHTML = renderMarkdown(r.content || 'No indexed content available yet.');
-      attachCopyButtons(resourceViewerBody);
+      if (hasPdf) {
+        resourceViewerBody.classList.add('pdf-mode');
+        resourceViewerBody.innerHTML =
+          `<iframe class="resource-pdf-frame" src="${escapeHtml(r.view_file_url)}" title="${escapeHtml(r.title)}"></iframe>`;
+      } else {
+        resourceViewerBody.classList.remove('pdf-mode');
+        resourceViewerBody.innerHTML = renderMarkdown(r.content || 'No indexed content available yet.');
+        attachCopyButtons(resourceViewerBody);
+      }
       resourceViewerBody.scrollTop = 0;
     } catch {
       resourceViewerBody.innerHTML = '<p style="color: var(--vn-muted);">Failed to load resource content.</p>';

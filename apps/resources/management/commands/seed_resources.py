@@ -54,6 +54,7 @@ class Command(BaseCommand):
             defaults = {
                 'category': cat,
                 'resource_type': r.get('resource_type', Resource.TYPE_PDF),
+                'file': r.get('file', ''),
                 'source_url': r.get('source_url', ''),
                 'summary': r.get('summary', ''),
                 'extracted_text': r.get('extracted_text', ''),
