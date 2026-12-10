@@ -64,7 +64,7 @@ def index(request):
         {
             'session_key': str(session.session_key),
             'custom_assets': custom_assets,
-            'asset_version': str(int(time.time())) if settings.DEBUG else '1',
+            'asset_version': str(int(time.time())) if settings.DEBUG else '4',
         },
     )
 

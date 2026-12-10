@@ -74,6 +74,18 @@
     }
   });
 
+  // Cache found.gif as an in-memory Blob so one-shot replay starts in 0ms even on hosted servers
+  let foundGifBlob = null;
+  let activeFoundBlobUrl = null;
+  if (customAssets.mascot_found) {
+    fetch(customAssets.mascot_found)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob) foundGifBlob = blob;
+      })
+      .catch(() => {});
+  }
+
   // ===== CSRF HELPER =====
   function getCookie(name) {
     const cookies = document.cookie ? document.cookie.split('; ') : [];
@@ -96,8 +108,13 @@
         found: customAssets.mascot_found || customAssets.mascot_answering || customAssets.mascot_idle,
         answering: customAssets.mascot_answering || customAssets.mascot_idle,
       };
-      if (customMap[valid]) {
-        // Append timestamp on one-shot 'found' so non-looping GIF/WebP always replays from frame 1
+      if (valid === 'found' && foundGifBlob) {
+        // Fresh blob URL plays from RAM in 0ms and always restarts a non-looping GIF at frame 1
+        if (activeFoundBlobUrl) URL.revokeObjectURL(activeFoundBlobUrl);
+        activeFoundBlobUrl = URL.createObjectURL(foundGifBlob);
+        mascotCustomImg.src = activeFoundBlobUrl;
+      } else if (customMap[valid]) {
+        // Fallback if blob hasn't finished preloading yet
         mascotCustomImg.src = valid === 'found'
           ? `${customMap[valid]}?play=${Date.now()}`
           : customMap[valid];
@@ -124,14 +141,36 @@
       clearTimeout(foundTimer);
       foundTimer = null;
     }
-    setMascotState('found');
-    audio.playFoundSfx();
-    foundTimer = setTimeout(() => {
-      foundTimer = null;
-      // Morph the chatbox larger right as Pak Chill starts talking
-      setBoxExpanded(true);
-      typewriteResponse(markdownText, citations);
-    }, FOUND_ANIMATION_MS);
+
+    const startFoundCountdown = () => {
+      if (foundTimer) clearTimeout(foundTimer);
+      audio.playFoundSfx();
+      foundTimer = setTimeout(() => {
+        foundTimer = null;
+        // Morph the chatbox larger right as Pak Chill starts talking
+        setBoxExpanded(true);
+        typewriteResponse(markdownText, citations);
+      }, FOUND_ANIMATION_MS);
+    };
+
+    if (mascotCustomImg && customAssets.mascot_found && !foundGifBlob) {
+      // Wait for network image load before starting the 1150ms countdown (with safety cap)
+      let started = false;
+      const onReady = () => {
+        if (started) return;
+        started = true;
+        mascotCustomImg.removeEventListener('load', onReady);
+        mascotCustomImg.removeEventListener('error', onReady);
+        startFoundCountdown();
+      };
+      mascotCustomImg.addEventListener('load', onReady, { once: true });
+      mascotCustomImg.addEventListener('error', onReady, { once: true });
+      setMascotState('found');
+      foundTimer = setTimeout(onReady, 2000);
+    } else {
+      setMascotState('found');
+      startFoundCountdown();
+    }
   }
 
   // ===== SAFE LIGHTWEIGHT MARKDOWN RENDERER =====
@@ -256,13 +295,16 @@
         a.textContent = `${tag} ${c.title}`;
         citationsEl.appendChild(a);
       } else if (c.id) {
-        const a = document.createElement('a');
-        a.className = 'citation-chip';
-        a.href = `/api/resources/${encodeURIComponent(c.id)}/download/`;
-        a.setAttribute('download', '');
-        a.title = 'Click to download PDF';
-        a.textContent = `${tag} ${c.title}`;
-        citationsEl.appendChild(a);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'citation-chip';
+        btn.title = 'Click to view resource';
+        btn.textContent = `${tag} ${c.title}`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openResourceViewer(c.id);
+        });
+        citationsEl.appendChild(btn);
       } else if (href) {
         const a = document.createElement('a');
         a.className = 'citation-chip';
@@ -556,7 +598,8 @@
       const cat = r.category || 'General';
       const isExam = cat.toLowerCase().includes('bank soal');
       const badge = r.resource_type === 'PDF' ? 'PDF' : r.resource_type === 'EXTERNAL' ? 'Web' : 'Note';
-      const openLink = r.source_url || r.file_url;
+      const hasPdf = Boolean(r.has_original_file && r.view_file_url);
+      const openLink = r.source_url || (hasPdf ? r.view_file_url : r.file_url);
 
       if (resourceViewerTitle) resourceViewerTitle.textContent = r.title;
       if (resourceViewerMeta) {
@@ -588,8 +631,15 @@
         }
       }
 
-      resourceViewerBody.innerHTML = renderMarkdown(r.content || 'No indexed content available yet.');
-      attachCopyButtons(resourceViewerBody);
+      if (hasPdf) {
+        resourceViewerBody.classList.add('pdf-mode');
+        resourceViewerBody.innerHTML =
+          `<iframe class="resource-pdf-frame" src="${escapeHtml(r.view_file_url)}" title="${escapeHtml(r.title)}"></iframe>`;
+      } else {
+        resourceViewerBody.classList.remove('pdf-mode');
+        resourceViewerBody.innerHTML = renderMarkdown(r.content || 'No indexed content available yet.');
+        attachCopyButtons(resourceViewerBody);
+      }
       resourceViewerBody.scrollTop = 0;
     } catch {
       resourceViewerBody.innerHTML = '<p style="color: var(--vn-muted);">Failed to load resource content.</p>';

@@ -1367,6 +1367,21 @@ button.citation-chip {
   color: var(--vn-text);
 }
 
+.resource-viewer-content.pdf-mode {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.resource-pdf-frame {
+  width: 100%;
+  height: 68vh;
+  border: none;
+  background: #1a2030;
+  display: block;
+}
+
 .resource-viewer-content h1,
 .resource-viewer-content h2,
 .resource-viewer-content h3 {
