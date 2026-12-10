@@ -9,13 +9,14 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
 - **Pixel-Art Visual Novel UI**: Single-window classroom scene with custom pixel art, animated lighting VFX, checkerboard splash screen, and a morphing chatbox that expands for long code examples.
 - **Pak Chill Mascot & Audio**: 4 animation states (`idle`, `thinking`, one-shot `found`, `answering`) behind a pixel desk, 5 random opening greetings, Deltarune-style talking SFX, and dual menu/classroom BGM.
 - **Code Input & Reader Plugin**: Attach or paste code snippets for safe AST-assisted explanations and debugging (without executing user code).
-- **Faculty Resource RAG & Past Exams**: Pre-indexed Week 00–15 DDP1 lecture modules and 6 UTS/UAS past exam packs (2023/2024–2025/2026) via `manage.py seed_resources` (plus `export_resources`), searchable/filterable Resources modal, In-App Reader, and direct PDF download on `[PDF]` citations and resource cards.
+- **Faculty Resource RAG & Past Exams**: Pre-indexed Week 00–15 DDP1 lecture modules and 6 UTS/UAS past exam packs (2023/2024–2025/2026) via `manage.py seed_resources` (plus `export_resources`), searchable/filterable Resources modal, inline original PDF & Markdown viewer on `[PDF]` citations and `View`, and direct PDF download.
 - **In-Window Menu**: Collapsible bottom-left menu for BGM, Voice SFX, Backlog, Resources, New Chat, and Admin.
 
 ## Tech Stack
-- **Backend**: Python, Django, SQLite
-- **AI & PDF Parsing**: Google Gemini API (`google-genai`), `pypdf`, `BeautifulSoup4`
-- **Frontend**: HTML, CSS, JavaScript, Canvas VFX, Web Audio API
+- **Backend**: Python 3, Django 5, SQLite, `python-dotenv`
+- **AI, RAG & Code Analysis**: Google Gemini API (`google-genai` / `gemini-3.5-flash-lite`), `pypdf`, `BeautifulSoup4`, `requests`, Python `ast` (read-only static analysis)
+- **Frontend & Visuals**: HTML5, CSS3 (Pixel-Art UI), Vanilla JavaScript, HTML5 Canvas VFX, Web Audio API, Piskel (pixel art & GIF animations)
+- **Hosting**: PythonAnywhere (WSGI + Nginx static/media serving)
 
 ## Setup & Run Locally
 
@@ -39,6 +40,12 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
    .\.venv\Scripts\python.exe manage.py runserver
    ```
    Open `http://127.0.0.1:8000/` for the classroom and `http://127.0.0.1:8000/admin/` to upload resources.
+
+## Deployment (PythonAnywhere)
+1. Clone the repo in a PythonAnywhere Bash console, create a virtualenv (`.venv`), and install `requirements.txt`.
+2. Create `.env` with `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS=<user>.pythonanywhere.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<user>.pythonanywhere.com`, `DJANGO_SECRET_KEY`, and `GEMINI_API_KEY`.
+3. Run `python manage.py migrate` and `python manage.py seed_resources --update` (and optionally upload the Week 00–15 PDFs into `media/resources/pdfs/` for inline original PDF viewing).
+4. Point PythonAnywhere's WSGI file to `tanyapacil.settings`, map `/static/` → `/home/<user>/TanyaPacil/static`, `/static/admin/` → `.venv/.../django/contrib/admin/static/admin`, and `/media/` → `/home/<user>/TanyaPacil/media`, then click **Reload**.
 
 ## Development Log
 
@@ -138,5 +145,15 @@ Made by **Team C14** (Team 14, Class C) with the help of big G.
   - Added `/api/resources/<id>/` (detail viewer) and `/api/resources/<id>/download/` (direct `.pdf` download) endpoints in `apps/resources/views.py` & `urls.py`
   - Updated `[PDF]` citation chips to directly download PDFs on click, and added `PDF` + `View` buttons in the Resources modal (`static/js/vn_app.js`, `templates/chat/index.html`, `static/css/vn.css`)
   - Added PDF validity verification (`pypdf.PdfReader`) and resource detail tests in `apps/chat/tests.py`
+
+### 9/12/26 — 20:14
+- Configured PythonAnywhere deployment (`CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, `.env.example`)
+- Updated `README.md` Tech Stack & PythonAnywhere deployment guide
+
+### 10/12/26 — 13:07
+- Fixed one-shot `found.gif` ("aha") animation on hosted servers by preloading it into an in-memory `Blob` (`URL.createObjectURL`) in `static/js/vn_app.js`
+- Changed chatbox `[PDF]` citation chips to open the In-App Resource Viewer instead of forcing a direct download
+- Added inline original PDF viewing (`/api/resources/<id>/view/`, `X_FRAME_OPTIONS = 'SAMEORIGIN'`, embedded `<iframe>` in the viewer modal with Markdown fallback for Notes/Bank Soal)
+- Linked Week 00–15 PDF paths in `ddp1_resources.json` & `seed_resources.py` and deployed live on PythonAnywhere
 
 </details>
